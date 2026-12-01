@@ -295,15 +295,15 @@ let rink, audio, lastSound = 0, muted = false;
 let phase = "intro", pausedPhase = "play", lastFrame = 0, timeLeft = 0, serve = 1;
 let drawnPhase;
 let lastScorer, winner, lastNotice = "", lastNoticeColor = "", wasPortrait = portrait.matches;
-let editingPlayer, resumeAfterProfile = false;
+let editingPlayer, profileCustomName = "", resumeAfterProfile = false;
 
 function cleanName(value) {
   return typeof value === "string" ? value.trim().slice(0, 14) : "";
 }
 
-function setPlayer(player, name, colorIndex) {
-  const { color, dark, glow } = palette[colorIndex];
-  Object.assign(player, { name: cleanName(name) || palette[player.half].name, colorIndex, color, dark, glow });
+function setPlayer(player, customName, colorIndex) {
+  const { name, color, dark, glow } = palette[colorIndex];
+  Object.assign(player, { name: customName || name, customName, colorIndex, color, dark, glow });
 }
 
 function loadPlayers() {
@@ -320,7 +320,12 @@ function loadPlayers() {
     const fallback = players.some(other => other.colorIndex === player.half)
       ? palette.findIndex((color, i) => !players.some(other => other.colorIndex === i))
       : player.half;
-    setPlayer(player, entry?.name, valid ? index : fallback);
+    // Older profiles saved the seat's default name even after a color change.
+    const legacyName = cleanName(entry?.name);
+    const customName = typeof entry?.customName === "string"
+      ? cleanName(entry.customName)
+      : legacyName === palette[player.half].name ? "" : legacyName;
+    setPlayer(player, customName, valid ? index : fallback);
   }
 }
 
@@ -911,7 +916,9 @@ function openProfile(player) {
   profile.dataset.seat = String(player.half);
   profile.style.setProperty("--accent", player.color);
   byId("profile-title").textContent = "Edit " + player.name;
+  profileCustomName = player.customName;
   nameInput.value = player.name;
+  nameInput.placeholder = palette[player.colorIndex].name;
   const occupied = players[1 - player.half].colorIndex;
   for (const [i, input] of swatches.entries()) {
     input.checked = i === player.colorIndex;
@@ -926,17 +933,23 @@ function openProfile(player) {
 for (const [index, button] of scoreButtons.entries()) {
   button.addEventListener("click", () => openProfile(players[index]));
 }
+nameInput.addEventListener("input", () => {
+  profileCustomName = cleanName(nameInput.value);
+});
 byId("palette").addEventListener("change", (event) => {
-  profile.style.setProperty("--accent", palette[Number(event.target.value)].color);
+  const { color, name } = palette[Number(event.target.value)];
+  profile.style.setProperty("--accent", color);
+  nameInput.placeholder = name;
+  if (!profileCustomName) nameInput.value = name;
 });
 byId("cancel-profile").addEventListener("click", () => profile.close());
 byId("profile-form").addEventListener("submit", (event) => {
   event.preventDefault();
   const colorIndex = swatches.findIndex((input) => input.checked && !input.disabled);
   if (!editingPlayer || colorIndex < 0) return;
-  setPlayer(editingPlayer, nameInput.value, colorIndex);
+  setPlayer(editingPlayer, profileCustomName, colorIndex);
   try {
-    localStorage.setItem("glowline-players", JSON.stringify(players.map(({ name, colorIndex }) => ({ name, colorIndex }))));
+    localStorage.setItem("glowline-players", JSON.stringify(players.map(({ customName, colorIndex }) => ({ customName, colorIndex }))));
   } catch {
     // Keep preferences for this session when storage is unavailable.
   }
