@@ -418,11 +418,13 @@ function paintRink() {
   ctx.save();
   rounded(left, top, right - left, pitch, 11);
   ctx.clip();
+  ctx.fillStyle = "#11191e";
+  ctx.fillRect(left, top, right - left, pitch);
   const surface = ctx.createLinearGradient(left, 0, right, 0);
-  surface.addColorStop(0, "#152b28");
+  surface.addColorStop(0, players[0].color + "20");
   surface.addColorStop(.38, "#1c2a2d");
   surface.addColorStop(.62, "#20292d");
-  surface.addColorStop(1, "#332624");
+  surface.addColorStop(1, players[1].color + "20");
   ctx.fillStyle = surface;
   ctx.fillRect(left, top, right - left, pitch);
 
