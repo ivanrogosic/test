@@ -1,0 +1,1039 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101419">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="Two players, one screen. A touch-first air hockey game.">
+  <link rel="icon" href="data:image/png;base64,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">
+  <link rel="apple-touch-icon" href="data:image/png;base64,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">
+  <style>
+:root {
+  color-scheme: dark;
+  --bg: #101419;
+  --surface: #181e24;
+  --text: #f3f6f3;
+  --muted: #9daaa9;
+  --mint: #78f3c7;
+  --coral: #ff876f;
+  font-family: "Avenir Next", Avenir, system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
+body { background: var(--bg); color: var(--text); position: fixed; inset: 0; }
+button { font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+button:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
+[hidden] { display: none !important; }
+.cabinet {
+  --side: clamp(12px, 3.2vw, 58px);
+  --score-height: clamp(41px, 7.8dvh, 73px);
+  --player-one: var(--mint);
+  --player-two: var(--coral);
+  position: absolute; inset: 0; height: 100dvh;
+  display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
+  padding: max(10px, env(safe-area-inset-top)) max(var(--side), env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(var(--side), env(safe-area-inset-left));
+  gap: clamp(7px, 1.7dvh, 20px);
+  user-select: none; -webkit-user-select: none;
+  background: radial-gradient(ellipse at 50% 4%, #202930 0%, #13191f 52%, #101419 85%);
+}
+.top, .footer { position: relative; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+.top { min-height: 48px; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand h1, .brand p { margin: 0; white-space: nowrap; }
+.brand h1 { font-size: clamp(18px, 2.3vw, 32px); font-weight: 850; letter-spacing: -.065em; line-height: 1.04; }
+.brand p { margin-top: 3px; font-size: 11px; font-weight: 800; letter-spacing: .25em; color: var(--muted); }
+.brand-mark { display: grid; justify-items: end; gap: 4px; place-content: center; width: 41px; height: 41px; flex: 0 0 41px; border: 1px solid #3c574f; border-radius: 12px; background: #20342f; }
+.brand-mark i { width: 20px; height: 3px; transform: skewX(-30deg); border-radius: 9px; background: var(--mint); }
+.brand-mark i:nth-child(2) { width: 15px; }
+.brand-mark i:nth-child(3) { width: 10px; }
+.mode, .footer { font-family: ui-monospace, Menlo, monospace; font-weight: 700; font-size: 12px; letter-spacing: .12em; }
+.mode { display: flex; align-items: center; gap: 9px; color: #b6c3c4; white-space: nowrap; }
+.mode span { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: 0 0 7px; }
+.mode span { color: var(--mint); box-shadow: 0 0 11px #78f3896b; }
+.controls { display: flex; justify-content: flex-end; gap: 7px; }
+.controls button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; background: #1b232a; border: 1px solid #36434a; border-radius: 12px; }
+.controls button:active { background: #35474d; }
+.controls button:disabled { opacity: .44; cursor: default; }
+.controls svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.mute, #sound[aria-pressed="true"] .waves { display: none; }
+#sound[aria-pressed="true"] .mute { display: initial; }
+.arena { position: relative; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); overflow: hidden; border: 1px solid #38474b; border-radius: clamp(16px, 2.7vw, 36px); background: #131a20; box-shadow: 0 16px 36px #0006, inset 0 1px 0 #ffffff0c; }
+.seat-one { --seat-turn: 90deg; --seat-color: var(--player-one); }
+.seat-two { --seat-turn: -90deg; --seat-color: var(--player-two); }
+.scoreboard { height: var(--score-height); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding-inline: 9%; background: linear-gradient(180deg, #1d272e, #182126); border-bottom: 1px solid #39474a; }
+.team {
+  display: grid; place-items: center; height: calc(var(--score-height) - 4px); width: clamp(68px, 15vw, 145px);
+  padding: 0; border: 1px solid #ffffff19; border-radius: 12px; background: #10191e;
+  color: var(--seat-color);
+}
+.team:last-child { justify-self: end; }
+.team:hover, .team:active { border-color: var(--seat-color); }
+.team.is-winner { border-color: var(--seat-color); box-shadow: inset 0 0 20px color-mix(in srgb, var(--seat-color) 20%, transparent); }
+.team-face {
+  display: grid; justify-items: center; align-content: center; gap: 2px;
+  min-width: 0; width: calc(var(--score-height) - 9px); height: 100%;
+  transform: rotate(var(--seat-turn));
+}
+.team strong { font-family: ui-monospace, Menlo, monospace; font-size: clamp(17px, calc(var(--score-height) * .52), 38px); font-weight: 850; line-height: 1; letter-spacing: -.08em; }
+.team-label { display: flex; align-items: center; justify-content: center; gap: 4px; max-width: 100%; }
+.team-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(10px, calc(var(--score-height) * .19), 13px); font-weight: 800; line-height: 1.15; }
+.edit-icon { display: block; flex: 0 0 8px; width: 8px; height: 3px; border-radius: 1px; border-left: 2px dotted currentColor; background: linear-gradient(90deg, transparent 2px, currentColor 2px); transform: rotate(-45deg); }
+.score-separator { height: 24px; width: 1px; background: #405158; }
+#field { min-width: 0; min-height: 0; position: relative; margin: clamp(6px, 1.5dvh, 16px); touch-action: none; -webkit-touch-callout: none; }
+#rink { display: block; width: 100%; height: 100%; touch-action: none; }
+.overlay { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); pointer-events: none; }
+.seat-overlay { display: grid; place-items: center; min-width: 0; }
+.match-card, .notice { transform: rotate(var(--seat-turn)); }
+.match-card {
+  --accent: var(--seat-color);
+  pointer-events: auto; width: max-content; max-width: min(305px, 66vmin);
+  text-align: center; padding: clamp(10px, 2vmin, 23px) clamp(12px, 2.4vmin, 27px);
+  border: 1px solid #4a6162; border-radius: 21px; background: linear-gradient(150deg, #202c33, #141b21 80%);
+  box-shadow: 0 16px 60px #060b10b0, inset 0 1px #ffffff12;
+}
+.match-card.is-result {
+  border-color: var(--accent);
+  background: linear-gradient(150deg, color-mix(in srgb, var(--accent) 23%, #172127), #141b21 80%);
+  box-shadow: 0 0 34px color-mix(in srgb, var(--accent) 31%, transparent), 0 16px 60px #060b10b0;
+}
+.match-card.is-result h2 { color: var(--accent); }
+.match-card h2 { margin: 0; font-size: clamp(18px, 4.1vmin, 41px); font-weight: 900; line-height: 1.03; letter-spacing: -.055em; overflow-wrap: anywhere; }
+.match-card p { margin: 7px 0 clamp(8px, 1.8vmin, 17px); color: #d3dddc; font-size: clamp(13px, 1.85vmin, 17px); font-weight: 500; }
+.match-card button, dialog button { display: block; margin: auto; min-height: 44px; padding: 0 18px; border-radius: 10px; border: 1px solid var(--accent, var(--mint)); background: var(--accent, var(--mint)); color: #101c20; font-weight: 850; }
+.match-card button:active, dialog button:active { filter: brightness(.9); }
+.match-card .restart, #cancel-profile { margin-top: 6px; background: none; color: var(--text); border-color: #536365; }
+.notice { border: 1px solid #466166; border-radius: 16px; background: #18262bef; padding: 8px 13px; color: var(--notice-color, var(--text)); text-align: center; font-weight: 850; font-size: clamp(16px, 3.8vmin, 37px); width: max-content; max-width: min(290px, 63vmin); line-height: 1; overflow-wrap: anywhere; }
+.footer { min-height: 20px; color: #abb9bc; letter-spacing: .035em; gap: 12px; }
+.end-line { height: 1px; opacity: .35; background: linear-gradient(to right, var(--seat-color), transparent); }
+.end-line:last-child { transform: rotate(180deg); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+dialog { width: min(390px, calc(100vw - 32px)); padding: 26px; border: 1px solid #4a6162; border-radius: 20px; background: #1c272d; color: var(--text); }
+dialog::backdrop { background: #080c10b8; }
+dialog h2 { margin: 0; line-height: 1.2; }
+dialog p { color: #bac6c6; line-height: 1.5; margin-bottom: 22px; }
+.profile-dialog {
+  --profile-turn: 90deg;
+  --accent: var(--mint);
+  width: min(340px, calc(100dvh - 26px));
+  max-width: none; max-height: none;
+  padding: clamp(15px, 3vmin, 26px);
+  transform: rotate(var(--profile-turn));
+  border-color: color-mix(in srgb, var(--accent) 58%, #4a6162);
+}
+.profile-dialog[data-seat="1"] { --profile-turn: -90deg; }
+.profile-dialog form { display: grid; gap: 8px; }
+.profile-dialog h2 { margin-bottom: 6px; font-size: 23px; }
+.profile-dialog label, .profile-dialog legend { font-weight: 700; font-size: 14px; }
+.profile-dialog #player-name {
+  width: 100%; min-height: 44px; padding: 8px 11px; border: 1px solid #536365;
+  border-radius: 8px; background: #111a1f; color: var(--text); font: inherit; font-size: 16px;
+}
+.profile-dialog #player-name:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.profile-dialog fieldset { margin: 5px 0 8px; padding: 0; border: 0; min-width: 0; }
+.palette { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px; margin-top: 7px; }
+.swatch { display: grid; position: relative; place-items: center; min-height: 44px; cursor: pointer; }
+.swatch input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; cursor: inherit; }
+.swatch span { display: grid; place-items: center; width: min(29px, 85%); aspect-ratio: 1; border-radius: 50%; background: var(--swatch); }
+.swatch input:checked + span { outline: 2px solid var(--text); outline-offset: 3px; }
+.swatch input:checked + span::after { content: ""; width: 10px; height: 6px; border: solid #182128; border-width: 0 0 2px 2px; transform: translateY(-1px) rotate(-45deg); }
+.swatch:has(input:disabled) { cursor: default; }
+.swatch input:disabled + span { opacity: .35; }
+.swatch input:disabled + span::after { content: ""; width: 60%; height: 2px; border-radius: 2px; background: #111a1f; transform: rotate(-45deg); }
+.swatch input:focus-visible + span { outline: 2px dashed var(--text); outline-offset: 3px; }
+.profile-actions { display: flex; gap: 8px; }
+.profile-actions button, .profile-actions #cancel-profile { flex: 1; margin: 0; padding: 0 9px; white-space: nowrap; }
+@media (orientation: portrait) {
+  .cabinet {
+    --score-height: clamp(39px, 7.8dvw, 73px);
+    inset: 50% auto auto 50%; width: 100dvh; height: 100dvw; transform: translate(-50%, -50%) rotate(90deg);
+    padding: max(8px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)) max(14px, env(safe-area-inset-top));
+    gap: clamp(6px, 1.7dvw, 18px);
+  }
+  .team { width: clamp(68px, 15dvh, 145px); }
+  .profile-dialog { --profile-turn: 180deg; width: min(340px, calc(100dvw - 26px)); }
+  .profile-dialog[data-seat="1"] { --profile-turn: 0deg; }
+}
+@media (max-height: 450px) and (orientation: landscape), (max-width: 450px) and (orientation: portrait) {
+  .mode { visibility: hidden; }
+  .top { min-height: 44px; }
+  .footer { min-height: 16px; font-size: 10px; }
+}
+  </style>
+  <title>Glowline Air Hockey</title>
+</head>
+<body>
+  <main class="cabinet" aria-label="Glowline Air Hockey">
+    <header class="top">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span><div><h1>GLOWLINE</h1><p>AIR HOCKEY</p></div></div>
+      <div class="mode"><span></span> LOCAL 2 PLAYER</div>
+      <div class="controls">
+        <button id="sound" type="button" aria-label="Mute sound" title="Sound">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path class="waves" d="M15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/><path class="mute" d="m16 10 5 5m0-5-5 5"/></svg>
+        </button>
+        <button id="fullscreen" type="button" aria-label="Enter fullscreen" title="Fullscreen">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg>
+        </button>
+        <button id="pause" type="button" aria-label="Pause game" title="Pause" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6v12m6-12v12"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <section class="arena" aria-label="Air hockey table">
+      <div class="scoreboard" role="group" aria-label="Scoreboard">
+        <button type="button" class="team seat-one" data-seat="0" aria-haspopup="dialog">
+          <span class="team-face">
+            <strong id="score1">00</strong>
+            <span class="team-label"><span class="team-name">Mint</span><span class="edit-icon" aria-hidden="true"></span></span>
+          </span>
+        </button>
+        <span class="score-separator" aria-hidden="true"></span>
+        <button type="button" class="team seat-two" data-seat="1" aria-haspopup="dialog">
+          <span class="team-face">
+            <strong id="score2">00</strong>
+            <span class="team-label"><span class="team-name">Coral</span><span class="edit-icon" aria-hidden="true"></span></span>
+          </span>
+        </button>
+      </div>
+      <div id="field">
+        <canvas id="rink" aria-label="Air hockey rink. Drag your striker to hit the puck."></canvas>
+        <div id="start-screen" class="overlay">
+          <div class="seat-one seat-overlay">
+            <div class="match-card">
+              <h2>DROP THE PUCK</h2>
+              <p>Drag your striker. First to 7 wins.</p>
+              <button type="button" class="match-action">Start match</button>
+              <button type="button" class="restart" hidden>Restart match</button>
+            </div>
+          </div>
+          <div class="seat-two seat-overlay">
+            <div class="match-card">
+              <h2>DROP THE PUCK</h2>
+              <p>Drag your striker. First to 7 wins.</p>
+              <button type="button" class="match-action">Start match</button>
+              <button type="button" class="restart" hidden>Restart match</button>
+            </div>
+          </div>
+        </div>
+        <div id="notice" class="overlay" aria-hidden="true" hidden>
+          <div class="seat-one seat-overlay"><span class="notice"></span></div>
+          <div class="seat-two seat-overlay"><span class="notice"></span></div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span class="end-line seat-one" aria-hidden="true"></span>
+      <span>Tap your score to edit your player</span>
+      <span class="end-line seat-two" aria-hidden="true"></span>
+    </footer>
+    <div id="announcement" class="sr-only" aria-live="polite"></div>
+  </main>
+
+  <dialog id="profile" class="profile-dialog" aria-labelledby="profile-title">
+    <form id="profile-form" autocomplete="off">
+      <h2 id="profile-title" tabindex="-1" autofocus>Edit player</h2>
+      <label class="name-label" for="player-name">Name</label>
+      <input id="player-name" name="player-name" maxlength="14" enterkeyhint="done" autocorrect="off">
+      <fieldset>
+        <legend>Striker color</legend>
+        <div id="palette" class="palette"></div>
+      </fieldset>
+      <div class="profile-actions">
+        <button type="button" id="cancel-profile">Cancel</button>
+        <button type="submit">Save player</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="full-help">
+    <h2>Play fullscreen on iPad</h2>
+    <p>In Safari, tap Share, choose Add to Home Screen, then launch Glowline from its icon.</p>
+    <form method="dialog"><button>Got it</button></form>
+  </dialog>
+  <script>
+"use strict";
+
+const byId = (id) => document.getElementById(id);
+const canvas = byId("rink");
+const ctx = canvas.getContext("2d");
+const field = byId("field");
+const overlay = byId("start-screen");
+const announcement = byId("announcement");
+const pauseButton = byId("pause");
+const fullButton = byId("fullscreen");
+const soundButton = byId("sound");
+const help = byId("full-help");
+const profile = byId("profile");
+const nameInput = byId("player-name");
+const scoreButtons = [...document.querySelectorAll(".team")];
+const cards = [...document.querySelectorAll(".match-card")];
+const notice = byId("notice");
+const notices = [...notice.querySelectorAll(".notice")];
+const portrait = matchMedia("(orientation: portrait)");
+const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+const winScore = 7;
+const palette = [
+  { name: "Mint", color: "#78f3c7", dark: "#14634f", glow: "#56ecc4" },
+  { name: "Coral", color: "#ff876f", dark: "#9b332e", glow: "#ff715d" },
+  { name: "Sky", color: "#75c9ff", dark: "#245e9e", glow: "#58aeff" },
+  { name: "Orchid", color: "#c5a5ff", dark: "#60449d", glow: "#b08aff" },
+  { name: "Amber", color: "#ffd275", dark: "#8e5a1d", glow: "#ffc260" },
+  { name: "Rose", color: "#ff9dc9", dark: "#903b69", glow: "#fc83bb" }
+];
+const players = [
+  { half: 0, keys: ["a", "d", "w", "s"], score: 0, x: 0, y: 0, finger: null },
+  { half: 1, keys: ["arrowleft", "arrowright", "arrowup", "arrowdown"], score: 0, x: 0, y: 0, finger: null }
+];
+const puck = { x: 0, y: 0, vx: 0, vy: 0 };
+const keys = new Set();
+const trail = [];
+const clamp = (n, low, high) => Math.min(high, Math.max(low, n));
+let rink, audio, lastSound = 0, muted = false;
+let phase = "intro", pausedPhase = "play", lastFrame = 0, timeLeft = 0, serve = 1;
+let drawnPhase;
+let lastScorer, winner, lastNotice = "", lastNoticeColor = "", wasPortrait = portrait.matches;
+let editingPlayer, resumeAfterProfile = false;
+
+function cleanName(value) {
+  return typeof value === "string" ? value.trim().slice(0, 14) : "";
+}
+
+function setPlayer(player, name, colorIndex) {
+  const { color, dark, glow } = palette[colorIndex];
+  Object.assign(player, { name: cleanName(name) || palette[player.half].name, colorIndex, color, dark, glow });
+}
+
+function loadPlayers() {
+  let saved;
+  try {
+    saved = JSON.parse(localStorage.getItem("glowline-players"));
+  } catch {
+    // The game can use default players when storage is unavailable.
+  }
+  for (const player of players) {
+    const entry = saved?.[player.half];
+    const index = entry?.colorIndex;
+    const valid = Number.isInteger(index) && palette[index] && !players.some(other => other.colorIndex === index);
+    const fallback = players.some(other => other.colorIndex === player.half)
+      ? palette.findIndex((color, i) => !players.some(other => other.colorIndex === i))
+      : player.half;
+    setPlayer(player, entry?.name, valid ? index : fallback);
+  }
+}
+
+function place(player, x, y) {
+  const { w, top, bottom, left, right, striker } = rink;
+  return {
+    x: clamp(x, player.half ? w / 2 + striker : left + striker, player.half ? right - striker : w / 2 - striker),
+    y: clamp(y, top + striker, bottom - striker)
+  };
+}
+
+function restartPositions() {
+  const { w, h } = rink;
+  for (const player of players) {
+    player.x = w * (player.half ? .82 : .18);
+    player.y = h * .5;
+    player.vx = player.vy = 0;
+  }
+  Object.assign(puck, { x: w / 2, y: h / 2, vx: 0, vy: 0 });
+  trail.length = 0;
+}
+
+function resize() {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  if (!w || !h) return;
+  const previous = rink;
+  if (previous?.w === w && previous?.h === h && wasPortrait === portrait.matches) return;
+  if (wasPortrait !== portrait.matches) clearInput();
+  wasPortrait = portrait.matches;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.round(w * dpr);
+  canvas.height = Math.round(h * dpr);
+  ctx.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0);
+  const lip = clamp(Math.min(w, h) * .045, 10, 30);
+  const net = clamp(w * .034, 17, 47);
+  rink = {
+    w, h, top: lip, bottom: h - lip, left: net, right: w - net, net,
+    mouth: h * .38, striker: clamp(h * .09, 14, 53), disk: clamp(h * .029, 6, 18)
+  };
+  if (previous) {
+    const sx = w / previous.w, sy = h / previous.h;
+    for (const player of players) Object.assign(player, place(player, player.x * sx, player.y * sy));
+    puck.x *= sx; puck.y *= sy; puck.vx *= sx; puck.vy *= sy;
+    trail.length = 0;
+  } else {
+    restartPositions();
+  }
+  draw();
+}
+
+function rounded(x, y, w, h, radius) {
+  const r = Math.min(radius, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function circle(x, y, radius) {
+  ctx.beginPath();
+  ctx.arc(x, y, radius, 0, Math.PI * 2);
+}
+
+function line(x, y, x2, y2) {
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+}
+
+function paintRink() {
+  const { w, h, left, right, top, bottom, net, mouth } = rink;
+  const middle = h / 2, pitch = bottom - top;
+  ctx.clearRect(0, 0, w, h);
+  const outside = ctx.createLinearGradient(0, 0, 0, h);
+  outside.addColorStop(0, "#2a383d");
+  outside.addColorStop(.46, "#111b20");
+  outside.addColorStop(1, "#29383d");
+  rounded(0, 0, w, h, 24);
+  ctx.fillStyle = outside;
+  ctx.fill();
+  ctx.lineWidth = 1;
+  rounded(.5, .5, w - 1, h - 1, 23);
+  ctx.strokeStyle = "#49595c";
+  ctx.stroke();
+
+  ctx.save();
+  rounded(left, top, right - left, pitch, 11);
+  ctx.clip();
+  const surface = ctx.createLinearGradient(left, 0, right, 0);
+  surface.addColorStop(0, "#152b28");
+  surface.addColorStop(.38, "#1c2a2d");
+  surface.addColorStop(.62, "#20292d");
+  surface.addColorStop(1, "#332624");
+  ctx.fillStyle = surface;
+  ctx.fillRect(left, top, right - left, pitch);
+
+  ctx.fillStyle = "#e2f5ef1a";
+  const spacing = clamp(h / 36, 9, 17);
+  for (let x = w / 2 % spacing; x < right; x += spacing) {
+    for (let y = middle % spacing; y < bottom; y += spacing) {
+      ctx.fillRect(x, y, 1.15, 1.15);
+    }
+  }
+
+  ctx.strokeStyle = "#9bb6b757";
+  ctx.lineWidth = 1.5;
+  ctx.setLineDash([5, 6]);
+  line(w / 2, top, w / 2, bottom);
+  ctx.setLineDash([]);
+  circle(w / 2, middle, pitch * .21);
+  ctx.stroke();
+  circle(w / 2, middle, pitch * .245);
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = "#b0c6c51d";
+  ctx.stroke();
+  circle(w / 2, middle, 3.5);
+  ctx.fillStyle = "#a9c5c37a";
+  ctx.fill();
+
+  for (const player of players) {
+    const x = player.half ? right : left;
+    const home = w * (player.half ? .82 : .18);
+    ctx.strokeStyle = player.color + "50";
+    ctx.lineWidth = 1.5;
+    circle(x, middle, mouth * .72);
+    ctx.stroke();
+    ctx.strokeStyle = player.color + "24";
+    circle(x, middle, mouth * .88);
+    ctx.stroke();
+    ctx.setLineDash([3, 5]);
+    circle(home, middle, rink.striker * 1.36);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  ctx.restore();
+
+  for (const player of players) {
+    const x = player.half ? right : left;
+    const y = middle - mouth / 2;
+    const startX = player.half ? x - 1 : 5;
+    const width = net - 4;
+    ctx.save();
+    rounded(startX, y, width, mouth, 8);
+    ctx.clip();
+    ctx.fillStyle = player.dark;
+    ctx.fillRect(startX, y, width, mouth);
+    ctx.fillStyle = "#080d13b8";
+    ctx.fillRect(startX, y, width, mouth);
+    ctx.strokeStyle = player.color + "48";
+    ctx.lineWidth = 1;
+    for (let i = -mouth; i < width; i += 9) line(startX + i, y, startX + i + mouth, y + mouth);
+    for (let i = 9; i < mouth; i += 9) line(startX, y + i, startX + width, y + i);
+    ctx.restore();
+
+    ctx.shadowColor = player.glow;
+    ctx.shadowBlur = 13;
+    ctx.strokeStyle = player.color + "dd";
+    ctx.lineWidth = 2.5;
+    ctx.lineCap = "round";
+    line(x, top + 8, x, y - 1);
+    line(x, y + mouth + 1, x, bottom - 8);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = player.color;
+    for (const post of [y, y + mouth]) {
+      circle(x, post, 3.5);
+      ctx.fill();
+    }
+    ctx.lineCap = "butt";
+  }
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = "#98b3b460";
+  line(left + 8, top, right - 8, top);
+  line(left + 8, bottom, right - 8, bottom);
+}
+
+let backdrop;
+function draw() {
+  if (!rink) return;
+  drawnPhase = phase;
+  if (backdrop?.width !== canvas.width || backdrop?.height !== canvas.height || backdrop?.rink !== rink) {
+    paintRink();
+    const cache = document.createElement("canvas");
+    cache.width = canvas.width;
+    cache.height = canvas.height;
+    cache.getContext("2d").drawImage(canvas, 0, 0);
+    cache.rink = rink;
+    backdrop = cache;
+  }
+  ctx.clearRect(0, 0, rink.w, rink.h);
+  ctx.drawImage(backdrop, 0, 0, rink.w, rink.h);
+
+  if (phase === "goal" || phase === "over") {
+    const color = lastScorer.color;
+    const alpha = phase === "over" ? .19 : clamp(timeLeft / 1.1, 0, 1) * .30;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = color;
+    rounded(rink.left, rink.top, rink.right - rink.left, rink.bottom - rink.top, 12);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  for (const player of players) {
+    const { x, y, color, dark, glow, finger } = player;
+    const r = rink.striker;
+    ctx.shadowBlur = finger === null ? 16 : 27;
+    ctx.shadowColor = glow + "91";
+    circle(x, y, r);
+    ctx.fillStyle = color;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    circle(x, y, r * .93);
+    const rim = ctx.createLinearGradient(x, y - r, x, y + r);
+    rim.addColorStop(0, color);
+    rim.addColorStop(.45, dark);
+    rim.addColorStop(1, "#10171b");
+    ctx.fillStyle = rim;
+    ctx.fill();
+    circle(x, y, r * .69);
+    ctx.fillStyle = "#10191c";
+    ctx.fill();
+    ctx.strokeStyle = color + "84";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    circle(x, y, r * .47);
+    ctx.fillStyle = dark;
+    ctx.fill();
+    ctx.strokeStyle = color + "b3";
+    ctx.stroke();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = Math.max(1.5, r * .065);
+    ctx.lineCap = "round";
+    for (let offset = -1; offset <= 1; offset++) {
+      line(x - r * .17, y + offset * r * .11, x + r * .17, y + offset * r * .11);
+    }
+    ctx.lineCap = "butt";
+  }
+
+  if (phase === "goal" || phase === "over") return;
+  if (!reduceMotion.matches) {
+    for (const [index, point] of trail.entries()) {
+      ctx.globalAlpha = (index + 1) / trail.length * .19;
+      ctx.fillStyle = "#edfaff";
+      circle(point.x, point.y, rink.disk * (.25 + index / trail.length * .58));
+      ctx.fill();
+    }
+  }
+  ctx.globalAlpha = 1;
+  ctx.shadowBlur = 16;
+  ctx.shadowColor = "#d4f4ff92";
+  circle(puck.x, puck.y, rink.disk);
+  ctx.fillStyle = "#eaf7f7";
+  ctx.fill();
+  ctx.shadowBlur = 0;
+  circle(puck.x, puck.y, rink.disk * .69);
+  ctx.strokeStyle = "#65898e";
+  ctx.lineWidth = 1;
+  ctx.stroke();
+}
+
+function clearInput() {
+  keys.clear();
+  for (const player of players) {
+    if (player.finger !== null && canvas.hasPointerCapture(player.finger)) canvas.releasePointerCapture(player.finger);
+    player.finger = null;
+    player.vx = player.vy = 0;
+  }
+}
+
+function position(event) {
+  const box = canvas.getBoundingClientRect();
+  return portrait.matches
+    ? { x: (event.clientY - box.top) * rink.w / box.height, y: (box.right - event.clientX) * rink.h / box.width }
+    : { x: (event.clientX - box.left) * rink.w / box.width, y: (event.clientY - box.top) * rink.h / box.height };
+}
+
+canvas.addEventListener("pointerdown", (event) => {
+  if (!rink || !["play", "faceoff", "goal"].includes(phase) || event.button !== 0) return;
+  const point = position(event);
+  const player = players[Number(point.x > rink.w / 2)];
+  if (player.finger !== null || Math.hypot(point.x - player.x, point.y - player.y) > rink.striker * 1.45) return;
+  event.preventDefault();
+  player.finger = event.pointerId;
+  player.offsetX = player.x - point.x;
+  player.offsetY = player.y - point.y;
+  player.targetX = player.x;
+  player.targetY = player.y;
+  canvas.setPointerCapture(event.pointerId);
+});
+
+canvas.addEventListener("pointermove", (event) => {
+  const player = players.find((candidate) => candidate.finger === event.pointerId);
+  if (!player) return;
+  const point = position(event);
+  player.targetX = point.x + player.offsetX;
+  player.targetY = point.y + player.offsetY;
+});
+function release(event) {
+  const player = players.find((candidate) => candidate.finger === event.pointerId);
+  if (player) player.finger = null;
+}
+for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) canvas.addEventListener(type, release);
+canvas.addEventListener("contextmenu", (event) => event.preventDefault());
+
+const controlKeys = players.flatMap((player) => player.keys);
+window.addEventListener("keydown", (event) => {
+  if (phase === "intro" || phase === "over" || help.open || profile.open) return;
+  if (event.key === "Escape" && !event.repeat) {
+    togglePause();
+    return;
+  }
+  const key = event.key.toLowerCase();
+  if (controlKeys.includes(key)) {
+    event.preventDefault();
+    keys.add(key);
+  }
+});
+window.addEventListener("keyup", (event) => keys.delete(event.key.toLowerCase()));
+
+function moveStriker(player, dt) {
+  const [left, right, up, down] = player.keys;
+  const speed = rink.h * 1.6;
+  const x = player.finger === null ? player.x + (Number(keys.has(right)) - Number(keys.has(left))) * speed * dt : player.targetX;
+  const y = player.finger === null ? player.y + (Number(keys.has(down)) - Number(keys.has(up))) * speed * dt : player.targetY;
+  const destination = place(player, x, y);
+  const dx = destination.x - player.x, dy = destination.y - player.y;
+  const distance = Math.hypot(dx, dy);
+  const fraction = distance ? Math.min(1, rink.h * 5.2 * dt / distance) : 0;
+  player.vx = dx * fraction / dt;
+  player.vy = dy * fraction / dt;
+  player.x += dx * fraction;
+  player.y += dy * fraction;
+}
+
+function collide(player) {
+  const dx = puck.x - player.x, dy = puck.y - player.y;
+  const distance = Math.hypot(dx, dy), touch = rink.striker + rink.disk;
+  if (distance >= touch) return;
+  const nx = distance > .001 ? dx / distance : (player.half ? -1 : 1);
+  const ny = distance > .001 ? dy / distance : 0;
+  const incoming = (puck.vx - player.vx) * nx + (puck.vy - player.vy) * ny;
+  puck.x = player.x + nx * (touch + .2);
+  puck.y = player.y + ny * (touch + .2);
+  if (incoming < 0) {
+    puck.vx -= incoming * 1.80 * nx;
+    puck.vy -= incoming * 1.80 * ny;
+    if (-incoming > rink.h * .13) note(230 + Math.min(-incoming * .25, 260), .065, .075);
+  }
+}
+
+function limitPuckSpeed() {
+  const speed = Math.hypot(puck.vx, puck.vy), maximum = rink.h * 3.1;
+  if (speed > maximum) {
+    puck.vx *= maximum / speed;
+    puck.vy *= maximum / speed;
+  }
+}
+
+function collidePost(x, y) {
+  const dx = puck.x - x, dy = puck.y - y;
+  const distance = Math.hypot(dx, dy), touch = rink.disk + 3.5;
+  if (distance >= touch || distance < .001) return;
+  const nx = dx / distance, ny = dy / distance;
+  const incoming = puck.vx * nx + puck.vy * ny;
+  puck.x = x + nx * touch;
+  puck.y = y + ny * touch;
+  if (incoming < 0) {
+    puck.vx -= 1.88 * incoming * nx;
+    puck.vy -= 1.88 * incoming * ny;
+    note(180, .05, .047);
+  }
+}
+
+function step(dt) {
+  for (const player of players) moveStriker(player, dt);
+  if (phase !== "play") return;
+
+  puck.x += puck.vx * dt;
+  puck.y += puck.vy * dt;
+  const drag = Math.pow(.965, dt);
+  puck.vx *= drag;
+  puck.vy *= drag;
+  for (const player of players) collide(player);
+
+  const { top, bottom, left, right, h, disk, mouth } = rink;
+  const minY = top + disk, maxY = bottom - disk;
+  if (puck.y < minY || puck.y > maxY) {
+    puck.y = clamp(puck.y, minY, maxY);
+    puck.vy = (puck.y === minY ? 1 : -1) * Math.abs(puck.vy) * .94;
+    note(155, .05, .045);
+  }
+
+  const goalTop = (h - mouth) / 2, goalBottom = goalTop + mouth;
+  for (const x of [left, right]) {
+    collidePost(x, goalTop);
+    collidePost(x, goalBottom);
+  }
+
+  const minX = left + disk, maxX = right - disk;
+  if (puck.x < minX || puck.x > maxX) {
+    const onLeft = puck.x < minX;
+    if (puck.y <= goalTop || puck.y >= goalBottom) {
+      puck.x = onLeft ? minX : maxX;
+      puck.vx = (onLeft ? 1 : -1) * Math.abs(puck.vx) * .94;
+      note(155, .05, .045);
+    } else if (puck.x < left - disk || puck.x > right + disk) {
+      goal(players[onLeft ? 1 : 0]);
+    }
+  }
+
+  if (phase === "play") limitPuckSpeed();
+}
+
+function unlockSound() {
+  if (muted) return;
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  if (!Audio) return;
+  try {
+    audio ??= new Audio();
+    if (audio.state === "suspended") audio.resume().catch(() => {});
+  } catch {
+    // Sound is optional when unavailable on the device.
+  }
+}
+
+function note(hz, seconds, volume, delay = 0) {
+  if (!audio || audio.state !== "running" || muted) return;
+  const now = audio.currentTime;
+  if (!delay && now - lastSound < .045) return;
+  if (!delay) lastSound = now;
+  const playTime = now + delay;
+  const oscillator = audio.createOscillator(), gain = audio.createGain();
+  oscillator.type = "triangle";
+  oscillator.frequency.setValueAtTime(hz, playTime);
+  oscillator.frequency.exponentialRampToValueAtTime(hz * .65, playTime + seconds);
+  gain.gain.setValueAtTime(volume, playTime);
+  gain.gain.exponentialRampToValueAtTime(.001, playTime + seconds);
+  oscillator.connect(gain).connect(audio.destination);
+  oscillator.start(playTime);
+  oscillator.stop(playTime + seconds);
+}
+
+function updateScore() {
+  for (const [i, player] of players.entries()) {
+    const button = scoreButtons[i];
+    button.querySelector("strong").textContent = String(player.score).padStart(2, "0");
+    button.querySelector(".team-name").textContent = player.name;
+    button.setAttribute("aria-label", `${player.name}, score ${player.score}. Edit player.`);
+    button.classList.toggle("is-winner", player === winner);
+    document.querySelector(".cabinet").style.setProperty(i === 0 ? "--player-one" : "--player-two", player.color);
+  }
+}
+
+function setNotice(text, color = "") {
+  if (text === lastNotice && color === lastNoticeColor) return;
+  lastNotice = text;
+  lastNoticeColor = color;
+  notice.hidden = !text;
+  notice.style.setProperty("--notice-color", color || "var(--text)");
+  for (const label of notices) label.textContent = text;
+}
+
+function menu(title, subtitle, action, canRestart = false) {
+  overlay.hidden = false;
+  for (const [index, card] of cards.entries()) {
+    card.querySelector("h2").textContent = title;
+    card.querySelector("p").textContent = typeof subtitle === "function" ? subtitle(players[index]) : subtitle;
+    card.querySelector(".match-action").textContent = action;
+    card.querySelector(".restart").hidden = !canRestart;
+    card.classList.toggle("is-result", Boolean(winner));
+    if (winner) card.style.setProperty("--accent", winner.color);
+    else card.style.removeProperty("--accent");
+  }
+  pauseButton.disabled = true;
+}
+
+function showWinner() {
+  menu(
+    winner.name + " wins!",
+    (player) => `${player.score} – ${players[1 - player.half].score} · Final score`,
+    "Play again"
+  );
+}
+
+function showGoal() {
+  setNotice(lastScorer.name + " scores", lastScorer.color);
+}
+
+function faceoff(seconds, reset = false) {
+  if (reset) restartPositions();
+  else {
+    Object.assign(puck, { x: rink.w / 2, y: rink.h / 2, vx: 0, vy: 0 });
+    trail.length = 0;
+  }
+  phase = "faceoff";
+  timeLeft = seconds;
+  overlay.hidden = true;
+  pauseButton.disabled = false;
+  setNotice(seconds > 1 ? String(Math.ceil(seconds)) : "GET READY");
+}
+
+function startMatch() {
+  if (!rink) return;
+  unlockSound();
+  clearInput();
+  for (const player of players) player.score = 0;
+  winner = undefined;
+  updateScore();
+  serve = Math.random() < .5 ? 1 : -1;
+  announcement.textContent = "Match started. First to seven wins.";
+  faceoff(2.6, true);
+}
+
+function goal(player) {
+  player.score++;
+  lastScorer = player;
+  if (player.score === winScore) winner = player;
+  updateScore();
+  serve = player.half ? -1 : 1;
+  announcement.textContent = player.name + " scores. " + players[0].score + " to " + players[1].score + ".";
+  note(450, .19, .12);
+  note(650, .26, .12, .09);
+  if (winner) {
+    phase = "over";
+    clearInput();
+    setNotice("");
+    announcement.textContent = player.name + " wins the match.";
+    showWinner();
+  } else {
+    phase = "goal";
+    timeLeft = 1.25;
+    showGoal();
+  }
+}
+
+function togglePause() {
+  if (phase === "paused") {
+    phase = pausedPhase;
+    overlay.hidden = true;
+    pauseButton.disabled = false;
+    if (phase === "goal") showGoal();
+  } else if (["play", "faceoff", "goal"].includes(phase)) {
+    pausedPhase = phase;
+    phase = "paused";
+    clearInput();
+    setNotice("");
+    menu("MATCH PAUSED", "Ready when you are.", "Resume match", true);
+  }
+}
+
+for (const card of cards) {
+  card.querySelector(".match-action").addEventListener("click", () => {
+    if (phase === "paused") {
+      unlockSound();
+      togglePause();
+    } else {
+      startMatch();
+    }
+  });
+  card.querySelector(".restart").addEventListener("click", startMatch);
+}
+
+const swatches = palette.map(({ name, color }, index) => {
+  const label = document.createElement("label");
+  const input = document.createElement("input");
+  const sample = document.createElement("span");
+  label.className = "swatch";
+  label.title = name;
+  label.style.setProperty("--swatch", color);
+  input.type = "radio";
+  input.name = "striker-color";
+  input.value = String(index);
+  input.setAttribute("aria-label", name);
+  sample.setAttribute("aria-hidden", "true");
+  label.append(input, sample);
+  byId("palette").append(label);
+  return input;
+});
+
+function openProfile(player) {
+  editingPlayer = player;
+  resumeAfterProfile = ["play", "faceoff", "goal"].includes(phase);
+  if (resumeAfterProfile) togglePause();
+  profile.dataset.seat = String(player.half);
+  profile.style.setProperty("--accent", player.color);
+  byId("profile-title").textContent = "Edit " + player.name;
+  nameInput.value = player.name;
+  const occupied = players[1 - player.half].colorIndex;
+  for (const [i, input] of swatches.entries()) {
+    input.checked = i === player.colorIndex;
+    input.disabled = i === occupied;
+    const name = palette[i].name;
+    input.setAttribute("aria-label", input.disabled ? name + " (in use)" : name);
+    input.parentElement.title = input.disabled ? name + " (in use)" : name;
+  }
+  profile.showModal();
+}
+
+for (const [index, button] of scoreButtons.entries()) {
+  button.addEventListener("click", () => openProfile(players[index]));
+}
+byId("palette").addEventListener("change", (event) => {
+  profile.style.setProperty("--accent", palette[Number(event.target.value)].color);
+});
+byId("cancel-profile").addEventListener("click", () => profile.close());
+byId("profile-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const colorIndex = swatches.findIndex((input) => input.checked && !input.disabled);
+  if (!editingPlayer || colorIndex < 0) return;
+  setPlayer(editingPlayer, nameInput.value, colorIndex);
+  try {
+    localStorage.setItem("glowline-players", JSON.stringify(players.map(({ name, colorIndex }) => ({ name, colorIndex }))));
+  } catch {
+    // Keep preferences for this session when storage is unavailable.
+  }
+  updateScore();
+  if (winner) showWinner();
+  backdrop = null;
+  draw();
+  profile.close();
+});
+profile.addEventListener("close", () => {
+  if (resumeAfterProfile && phase === "paused" && !document.hidden) togglePause();
+  resumeAfterProfile = false;
+  editingPlayer = undefined;
+});
+pauseButton.addEventListener("click", togglePause);
+soundButton.addEventListener("click", () => {
+  muted = !muted;
+  soundButton.setAttribute("aria-pressed", String(muted));
+  soundButton.setAttribute("aria-label", muted ? "Unmute sound" : "Mute sound");
+  if (!muted) {
+    unlockSound();
+    note(350, .07, .065);
+  }
+});
+
+const fullscreenElement = () => document.fullscreenElement || document.webkitFullscreenElement;
+function syncFullscreen() {
+  const standalone = navigator.standalone || matchMedia("(display-mode: standalone)").matches || matchMedia("(display-mode: fullscreen)").matches;
+  fullButton.hidden = Boolean(standalone && !fullscreenElement());
+  fullButton.setAttribute("aria-label", fullscreenElement() ? "Exit fullscreen" : "Enter fullscreen");
+}
+fullButton.addEventListener("click", async () => {
+  const request = document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen;
+  const exit = document.exitFullscreen || document.webkitExitFullscreen;
+  try {
+    if (fullscreenElement() && exit) {
+      await exit.call(document);
+      return;
+    }
+    if (request) {
+      await request.call(document.documentElement);
+      return;
+    }
+  } catch {
+    // Safari can decline fullscreen in an embedded browser.
+  }
+  if (phase !== "paused") togglePause();
+  help.showModal();
+});
+document.addEventListener("fullscreenchange", syncFullscreen);
+document.addEventListener("webkitfullscreenchange", syncFullscreen);
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden && phase !== "paused") togglePause();
+});
+window.addEventListener("blur", clearInput);
+portrait.addEventListener("change", resize);
+new ResizeObserver(resize).observe(field);
+loadPlayers();
+updateScore();
+syncFullscreen();
+resize();
+
+function frame(now) {
+  const dt = lastFrame ? Math.min((now - lastFrame) / 1000, .04) : 0;
+  lastFrame = now;
+  if (rink && dt > 0) {
+    if (phase === "goal" || phase === "faceoff") {
+      timeLeft -= dt;
+      if (phase === "goal" && timeLeft <= 0) {
+        faceoff(.85);
+      } else if (phase === "faceoff") {
+        if (timeLeft <= 0) {
+          phase = "play";
+          puck.vx = serve * rink.h * .69;
+          puck.vy = (Math.random() < .5 ? -1 : 1) * rink.h * (.13 + Math.random() * .15);
+          setNotice("");
+          note(290, .12, .082);
+        } else {
+          setNotice(timeLeft <= .85 ? "GET READY" : String(Math.ceil(timeLeft)));
+        }
+      }
+    }
+    if (["play", "faceoff", "goal"].includes(phase)) {
+      const steps = Math.ceil(dt * 380);
+      for (let i = 0; i < steps; i++) step(dt / steps);
+      if (phase === "play") {
+        trail.push({ x: puck.x, y: puck.y });
+        if (trail.length > 7) trail.shift();
+      }
+      draw();
+    } else if (phase !== drawnPhase) {
+      draw();
+    }
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
