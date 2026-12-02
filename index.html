@@ -28,7 +28,6 @@ button:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
 [hidden] { display: none !important; }
 .cabinet {
   --side: clamp(12px, 3.2vw, 58px);
-  --score-height: clamp(41px, 7.8dvh, 73px);
   --player-one: var(--mint);
   --player-two: var(--coral);
   position: absolute; inset: 0; height: 100dvh;
@@ -59,28 +58,28 @@ button:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
 .controls svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .mute, #sound[aria-pressed="true"] .waves { display: none; }
 #sound[aria-pressed="true"] .mute { display: initial; }
-.arena { position: relative; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); overflow: hidden; border: 1px solid #38474b; border-radius: clamp(16px, 2.7vw, 36px); background: #131a20; box-shadow: 0 16px 36px #0006, inset 0 1px 0 #ffffff0c; }
+.arena { position: relative; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / clamp(54px, 10vmin, 80px) minmax(0, 1fr) clamp(54px, 10vmin, 80px); overflow: hidden; border: 1px solid #38474b; border-radius: clamp(16px, 2.7vw, 36px); background: #131a20; box-shadow: 0 16px 36px #0006, inset 0 1px 0 #ffffff0c; }
 .seat-one { --seat-turn: 90deg; --seat-color: var(--player-one); }
 .seat-two { --seat-turn: -90deg; --seat-color: var(--player-two); }
-.scoreboard { height: var(--score-height); display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding-inline: 9%; background: linear-gradient(180deg, #1d272e, #182126); border-bottom: 1px solid #39474a; }
 .team {
-  display: grid; place-items: center; height: calc(var(--score-height) - 4px); width: clamp(68px, 15vw, 145px);
-  padding: 0; border: 1px solid #ffffff19; border-radius: 12px; background: #10191e;
+  display: grid; place-items: center; min-width: 0; min-height: 0; container-type: size;
+  margin-block: clamp(6px, 1.5dvh, 16px); padding: 8px 3px;
+  border: 1px solid #ffffff19; border-radius: 12px; background: #10191e;
   color: var(--seat-color);
 }
-.team:last-child { justify-self: end; }
+.team.seat-one { margin-left: 5px; }
+.team.seat-two { margin-right: 5px; }
 .team:hover, .team:active { border-color: var(--seat-color); }
 .team.is-winner { border-color: var(--seat-color); box-shadow: inset 0 0 20px color-mix(in srgb, var(--seat-color) 20%, transparent); }
 .team-face {
-  display: grid; justify-items: center; align-content: center; gap: 2px;
-  min-width: 0; width: calc(var(--score-height) - 9px); height: 100%;
-  transform: rotate(var(--seat-turn));
+  display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 3px;
+  writing-mode: vertical-rl; text-orientation: sideways; inline-size: 100%; min-inline-size: 0;
 }
-.team strong { font-family: ui-monospace, Menlo, monospace; font-size: clamp(17px, calc(var(--score-height) * .52), 38px); font-weight: 850; line-height: 1; letter-spacing: -.08em; }
-.team-label { display: flex; align-items: center; justify-content: center; gap: 4px; max-width: 100%; }
-.team-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: clamp(10px, calc(var(--score-height) * .19), 13px); font-weight: 800; line-height: 1.15; }
-.edit-icon { display: block; flex: 0 0 8px; width: 8px; height: 3px; border-radius: 1px; border-left: 2px dotted currentColor; background: linear-gradient(90deg, transparent 2px, currentColor 2px); transform: rotate(-45deg); }
-.score-separator { height: 24px; width: 1px; background: #405158; }
+.team.seat-two .team-face { transform: rotate(180deg); }
+.team strong { font-family: ui-monospace, Menlo, monospace; font-size: clamp(21px, 4vmin, 36px); font-weight: 850; line-height: 1; letter-spacing: -.08em; }
+.team-label { display: flex; align-items: center; justify-content: center; gap: 4px; max-inline-size: 100%; }
+.team-name { min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--name-size, clamp(14px, min(6cqh, 4vmin), 24px)); font-weight: 800; line-height: 1.1; }
+.edit-icon { display: block; flex: 0 0 8px; inline-size: 8px; block-size: 3px; border-radius: 1px; border-block-start: 2px dotted currentColor; background: linear-gradient(180deg, transparent 2px, currentColor 2px); transform: rotate(-45deg); }
 #field { min-width: 0; min-height: 0; position: relative; margin: clamp(6px, 1.5dvh, 16px); touch-action: none; -webkit-touch-callout: none; }
 #rink { display: block; width: 100%; height: 100%; touch-action: none; }
 .overlay { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); pointer-events: none; }
@@ -146,12 +145,10 @@ dialog p { color: #bac6c6; line-height: 1.5; margin-bottom: 22px; }
 .profile-actions button, .profile-actions #cancel-profile { flex: 1; margin: 0; padding: 0 9px; white-space: nowrap; }
 @media (orientation: portrait) {
   .cabinet {
-    --score-height: clamp(39px, 7.8dvw, 73px);
     inset: 50% auto auto 50%; width: 100dvh; height: 100dvw; transform: translate(-50%, -50%) rotate(90deg);
     padding: max(8px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left)) max(14px, env(safe-area-inset-top));
     gap: clamp(6px, 1.7dvw, 18px);
   }
-  .team { width: clamp(68px, 15dvh, 145px); }
   .profile-dialog { --profile-turn: 180deg; width: min(340px, calc(100dvw - 26px)); }
   .profile-dialog[data-seat="1"] { --profile-turn: 0deg; }
 }
@@ -182,21 +179,12 @@ dialog p { color: #bac6c6; line-height: 1.5; margin-bottom: 22px; }
     </header>
 
     <section class="arena" aria-label="Air hockey table">
-      <div class="scoreboard" role="group" aria-label="Scoreboard">
-        <button type="button" class="team seat-one" data-seat="0" aria-haspopup="dialog">
-          <span class="team-face">
-            <strong id="score1">00</strong>
-            <span class="team-label"><span class="team-name">Mint</span><span class="edit-icon" aria-hidden="true"></span></span>
-          </span>
-        </button>
-        <span class="score-separator" aria-hidden="true"></span>
-        <button type="button" class="team seat-two" data-seat="1" aria-haspopup="dialog">
-          <span class="team-face">
-            <strong id="score2">00</strong>
-            <span class="team-label"><span class="team-name">Coral</span><span class="edit-icon" aria-hidden="true"></span></span>
-          </span>
-        </button>
-      </div>
+      <button type="button" class="team seat-one" data-seat="0" aria-haspopup="dialog">
+        <span class="team-face">
+          <strong id="score1">00</strong>
+          <span class="team-label"><span class="team-name">Mint</span><span class="edit-icon" aria-hidden="true"></span></span>
+        </span>
+      </button>
       <div id="field">
         <canvas id="rink" aria-label="Air hockey rink. Drag your striker to hit the puck."></canvas>
         <div id="start-screen" class="overlay">
@@ -222,6 +210,12 @@ dialog p { color: #bac6c6; line-height: 1.5; margin-bottom: 22px; }
           <div class="seat-two seat-overlay"><span class="notice"></span></div>
         </div>
       </div>
+      <button type="button" class="team seat-two" data-seat="1" aria-haspopup="dialog">
+        <span class="team-face">
+          <strong id="score2">00</strong>
+          <span class="team-label"><span class="team-name">Coral</span><span class="edit-icon" aria-hidden="true"></span></span>
+        </span>
+      </button>
     </section>
 
     <footer class="footer">
@@ -373,6 +367,7 @@ function resize() {
   } else {
     restartPositions();
   }
+  fitPlayerNames();
   draw();
 }
 
@@ -777,6 +772,19 @@ function note(hz, seconds, volume, delay = 0) {
   oscillator.stop(playTime + seconds);
 }
 
+function fitPlayerNames() {
+  for (const button of scoreButtons) {
+    const name = button.querySelector(".team-name");
+    name.style.removeProperty("--name-size");
+    const available = name.clientHeight;
+    const required = name.scrollHeight;
+    if (available > 0 && required > available) {
+      const size = parseFloat(getComputedStyle(name).fontSize);
+      name.style.setProperty("--name-size", `${size * (available - 1) / required}px`);
+    }
+  }
+}
+
 function updateScore() {
   for (const [i, player] of players.entries()) {
     const button = scoreButtons[i];
@@ -786,6 +794,7 @@ function updateScore() {
     button.classList.toggle("is-winner", player === winner);
     document.querySelector(".cabinet").style.setProperty(i === 0 ? "--player-one" : "--player-two", player.color);
   }
+  fitPlayerNames();
 }
 
 function setNotice(text, color = "") {
