@@ -81,7 +81,7 @@ button:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
   position: absolute; top: 50%; left: 50%;
   width: calc(var(--score-height) - 6px); height: calc(var(--frame-width) - 2px);
   display: grid; grid-template-rows: auto minmax(0, 1fr); justify-items: center;
-  gap: 2px; padding: 4px 2px;
+  row-gap: 9px; padding: 10px 2px 6px;
   transform: translate(-50%, -50%) rotate(var(--seat-turn)); pointer-events: none;
 }
 .team strong { font-family: ui-monospace, Menlo, monospace; font-size: var(--score-size); font-weight: 850; line-height: 1; letter-spacing: -.08em; }
