@@ -418,13 +418,18 @@ function paintRink() {
   ctx.save();
   rounded(left, top, right - left, pitch, 11);
   ctx.clip();
-  const surface = ctx.createLinearGradient(left, 0, right, 0);
-  surface.addColorStop(0, "#152b28");
-  surface.addColorStop(.38, "#1c2a2d");
-  surface.addColorStop(.62, "#20292d");
-  surface.addColorStop(1, "#332624");
-  ctx.fillStyle = surface;
+  ctx.fillStyle = "#1c282d";
   ctx.fillRect(left, top, right - left, pitch);
+  const tintRadius = Math.min(mouth * 1.15, (right - left) * .32);
+  for (const player of players) {
+    const x = player.half ? right : left;
+    const tint = ctx.createRadialGradient(x, middle, 0, x, middle, tintRadius);
+    tint.addColorStop(0, player.color + "1b");
+    tint.addColorStop(.5, player.color + "0a");
+    tint.addColorStop(1, player.color + "00");
+    ctx.fillStyle = tint;
+    ctx.fillRect(left, top, right - left, pitch);
+  }
 
   ctx.fillStyle = "#e2f5ef1a";
   const spacing = clamp(h / 36, 9, 17);
