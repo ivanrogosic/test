@@ -424,8 +424,8 @@ function paintRink() {
   for (const player of players) {
     const x = player.half ? right : left;
     const tint = ctx.createRadialGradient(x, middle, 0, x, middle, tintRadius);
-    tint.addColorStop(0, player.color + "16");
-    tint.addColorStop(.5, player.color + "08");
+    tint.addColorStop(0, player.color + "1b");
+    tint.addColorStop(.5, player.color + "0a");
     tint.addColorStop(1, player.color + "00");
     ctx.fillStyle = tint;
     ctx.fillRect(left, top, right - left, pitch);
