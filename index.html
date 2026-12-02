@@ -66,25 +66,26 @@ button:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
 .team {
   --team-width: clamp(68px, 15vw, 145px);
   --score-size: clamp(17px, calc(var(--score-height) * .52), 38px);
-  --name-offset: calc(var(--score-size) / 2 + 5px);
-  position: relative; height: calc(var(--score-height) - 4px); width: var(--team-width);
+  --frame-width: min(clamp(128px, 30cqw, 230px), calc(var(--team-width) + 18cqw - 12px), 38cqw);
+  --frame-margin: calc((var(--team-width) - var(--frame-width)) / 2);
+  position: relative; height: calc(var(--score-height) - 4px); width: var(--frame-width);
+  overflow: hidden;
   padding: 0; border: 1px solid #ffffff19; border-radius: 12px; background: #10191e;
   color: var(--seat-color);
 }
-.team:last-child { justify-self: end; }
+.team:first-child { margin-left: var(--frame-margin); }
+.team:last-child { justify-self: end; margin-right: var(--frame-margin); }
 .team:hover, .team:active { border-color: var(--seat-color); }
 .team.is-winner { border-color: var(--seat-color); box-shadow: inset 0 0 20px color-mix(in srgb, var(--seat-color) 20%, transparent); }
 .team-face {
-  position: absolute; inset: 0; display: grid; place-items: center;
-  transform: rotate(var(--seat-turn)); pointer-events: none;
+  position: absolute; top: 50%; left: 50%;
+  width: calc(var(--score-height) - 6px); height: calc(var(--frame-width) - 2px);
+  display: grid; grid-template-rows: auto minmax(0, 1fr); justify-items: center;
+  gap: 2px; padding: 4px 2px;
+  transform: translate(-50%, -50%) rotate(var(--seat-turn)); pointer-events: none;
 }
 .team strong { font-family: ui-monospace, Menlo, monospace; font-size: var(--score-size); font-weight: 850; line-height: 1; letter-spacing: -.08em; }
-.team-label {
-  position: absolute; top: calc(50% + var(--name-offset)); left: 50%; transform: translateX(-50%);
-  display: flex; flex-direction: column;
-  max-height: calc(9cqw + var(--team-width) / 2 - var(--name-offset) - 3px);
-  padding: 2px 3px; border-radius: 6px; background: #10191e;
-}
+.team-label { display: flex; flex-direction: column; align-items: center; min-height: 0; max-width: 100%; }
 .team-name {
   writing-mode: vertical-rl; text-orientation: upright; white-space: nowrap;
   min-height: 0; overflow: hidden; text-overflow: ellipsis;
