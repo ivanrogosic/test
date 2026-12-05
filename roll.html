@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#161914">
+  <title>Roll</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: grid;
+      place-items: center;
+      padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
+        max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+      background: radial-gradient(ellipse at 50% 35%, #35382a, #161914 75%);
+      color: #f7eed9;
+      font: 16px system-ui, sans-serif;
+    }
+    main { width: min(100%, 980px, max(340px, calc((100dvh - 170px) * 1.57))); }
+    header, footer, nav { display: flex; align-items: center; gap: 12px; }
+    header, footer { justify-content: space-between; flex-wrap: wrap; }
+    h1 { margin: 0; font: bold clamp(35px, 7vw, 64px)/1 Georgia, serif; }
+    #level { color: #f2c385; }
+    #tray { position: relative; margin: 12px 0; }
+    canvas { display: block; width: 100%; aspect-ratio: 880 / 560; }
+    #intro {
+      position: absolute; inset: 3%; display: grid; place-content: center;
+      justify-items: center; padding: 10px; text-align: center;
+      border-radius: 12px; background: #161914df;
+    }
+    #intro[hidden] { display: none; }
+    #intro p { margin: 0 0 12px; max-width: 32ch; }
+    button {
+      min-height: 44px; padding: 8px 14px; background: #363b2c; color: inherit;
+      border: 1px solid #83866c; border-radius: 8px; font: inherit; cursor: pointer;
+    }
+    #enable, #replay { background: #f2c385; color: #222419; border-color: #f2c385; font-weight: 700; }
+    button:disabled { opacity: .55; cursor: default; }
+    button:focus-visible { outline: 3px solid #f2c385; outline-offset: 3px; }
+    #status { margin: 0; }
+    @media (max-width: 450px) { footer { align-items: flex-start; } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Roll</h1>
+      <span id="level"></span>
+    </header>
+    <div id="tray">
+      <canvas id="board" role="img" aria-label="Wooden maze with a steel ball, dark trap holes and a gold goal"></canvas>
+      <div id="intro">
+        <p id="prompt">Hold your iPad comfortably, then enable tilt. Guide the ball into the gold hole.</p>
+        <button id="enable">Enable tilt</button>
+        <button id="replay" hidden>Play again</button>
+      </div>
+    </div>
+    <footer>
+      <p id="status" role="status">Dark holes and open edges reset the maze.</p>
+      <nav aria-label="Game controls">
+        <button id="calibrate" disabled>Recenter tilt</button>
+        <button id="reset" disabled>Restart</button>
+      </nav>
+    </footer>
+  </main>
+  <script>
+    "use strict";
+
+    // Level geometry uses board coordinates. Walls are [x, y, width, height].
+    // Each hole supplies its center and radius. Unwalled edges are open.
+    const levels = [
+      {
+        name: "First Roll",
+        width: 840,
+        height: 520,
+        start: { x: 104, y: 122 },
+        goal: { x: 741, y: 401, radius: 25 },
+        traps: [
+          { x: 121, y: 281, radius: 25 },
+          { x: 365, y: 437, radius: 26 },
+          { x: 535, y: 92, radius: 25 },
+          { x: 760, y: 246, radius: 24 }
+        ],
+        walls: [
+          [0, 0, 840, 18], [0, 0, 18, 351], [822, 171, 18, 349],
+          [0, 502, 288, 18], [421, 502, 419, 18],
+          [205, 18, 20, 343], [410, 168, 20, 334], [611, 18, 20, 332]
+        ]
+      }
+    ];
+
+    const radius = 12;
+    const step = 1 / 120;
+    const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+
+    class Maze {
+      constructor(level) {
+        this.level = level;
+        this.reset();
+      }
+
+      reset() {
+        this.ball = { ...this.level.start, vx: 0, vy: 0 };
+      }
+
+      move(axis, velocity, dt) {
+        const ball = this.ball;
+        ball[axis] += ball[velocity] * dt;
+        for (const [x, y, width, height] of this.level.walls) {
+          const dx = ball.x - clamp(ball.x, x, x + width);
+          const dy = ball.y - clamp(ball.y, y, y + height);
+          if (dx * dx + dy * dy >= radius * radius) continue;
+          const horizontal = axis === "x";
+          const offset = horizontal ? dy : dx;
+          const reach = Math.sqrt(radius * radius - offset * offset);
+          const near = horizontal ? x : y;
+          const far = horizontal ? x + width : y + height;
+          ball[axis] = ball[velocity] > 0 ? near - reach : far + reach;
+          ball[velocity] *= -0.22;
+        }
+      }
+
+      advance(tilt, dt) {
+        const ball = this.ball;
+        const drag = Math.exp(-1.35 * dt);
+        ball.vx = (ball.vx + tilt.x * 1150 * dt) * drag;
+        ball.vy = (ball.vy + tilt.y * 1150 * dt) * drag;
+        this.move("x", "vx", dt);
+        this.move("y", "vy", dt);
+
+        const { width, height, goal, traps } = this.level;
+        const catches = hole => Math.hypot(ball.x - hole.x, ball.y - hole.y) <= hole.radius - radius * 0.45;
+        if (catches(goal)) return { goal: true, x: goal.x, y: goal.y };
+        const trap = traps.find(catches);
+        if (trap) return { x: trap.x, y: trap.y };
+        if (ball.x < 0 || ball.x > width || ball.y < 0 || ball.y > height) {
+          return { x: ball.x + ball.vx * 0.1, y: ball.y + ball.vy * 0.1 };
+        }
+        return null;
+      }
+    }
+
+    const canvas = document.querySelector("#board");
+    const ctx = canvas.getContext("2d");
+    const status = document.querySelector("#status");
+    const intro = document.querySelector("#intro");
+    const prompt = document.querySelector("#prompt");
+    const enable = document.querySelector("#enable");
+    const replay = document.querySelector("#replay");
+    const calibrate = document.querySelector("#calibrate");
+    const reset = document.querySelector("#reset");
+    const arrows = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"]);
+    const keys = new Set();
+    const margin = 20;
+    let levelIndex = 0;
+    let maze;
+    let mode = "idle";
+    let falling;
+    let rawTilt;
+    let neutral;
+    let screenAngle;
+    let sensorTimer;
+
+    function loadLevel(index) {
+      levelIndex = index;
+      maze = new Maze(levels[index]);
+      const { name, width, height } = maze.level;
+      document.querySelector("#level").textContent = levels.length > 1 ? `${index + 1} · ${name}` : name;
+      canvas.style.aspectRatio = `${width + 2 * margin} / ${height + 2 * margin}`;
+      resize();
+      falling = null;
+    }
+
+    function resize() {
+      const bounds = canvas.getBoundingClientRect();
+      canvas.width = Math.round(bounds.width * devicePixelRatio);
+      canvas.height = Math.round(bounds.height * devicePixelRatio);
+    }
+
+    function drawHole(hole, isGoal) {
+      const { x, y, radius } = hole;
+      ctx.beginPath();
+      ctx.arc(x, y, radius, 0, 2 * Math.PI);
+      const gradient = ctx.createLinearGradient(x, y - radius, x, y + radius);
+      gradient.addColorStop(0, "#18140e");
+      gradient.addColorStop(1, isGoal ? "#5b3e17" : "#342418");
+      ctx.fillStyle = gradient;
+      ctx.fill();
+      ctx.strokeStyle = isGoal ? "#ffdc83" : "#8a5634";
+      ctx.lineWidth = isGoal ? 5 : 3;
+      ctx.stroke();
+    }
+
+    function draw() {
+      const { width, height, start, walls, goal, traps } = maze.level;
+      const sx = canvas.width / (width + margin * 2);
+      const sy = canvas.height / (height + margin * 2);
+      ctx.setTransform(sx, 0, 0, sy, margin * sx, margin * sy);
+      ctx.clearRect(-margin, -margin, width + margin * 2, height + margin * 2);
+
+      ctx.fillStyle = "#573a26";
+      ctx.fillRect(0, 7, width, height);
+      const wood = ctx.createLinearGradient(0, 0, width * 0.6, height);
+      wood.addColorStop(0, "#dfae76");
+      wood.addColorStop(1, "#b77748");
+      ctx.fillStyle = wood;
+      ctx.fillRect(0, 0, width, height);
+      ctx.lineWidth = 1;
+      for (let y = 9; y < height; y += 7) {
+        ctx.strokeStyle = y % 3 ? "#67350e14" : "#ffe7b530";
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.bezierCurveTo(width * 0.3, y - 4, width * 0.55, y + 6, width, y);
+        ctx.stroke();
+      }
+
+      ctx.beginPath();
+      ctx.arc(start.x, start.y, 22, 0, Math.PI * 2);
+      ctx.strokeStyle = "#704c35";
+      ctx.setLineDash([3, 5]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      for (const [x, y, w, h] of walls) {
+        ctx.fillStyle = "#653a24";
+        ctx.fillRect(x, y + 4, w, h);
+        ctx.fillStyle = "#8b5030";
+        ctx.fillRect(x, y, w, h);
+        ctx.fillStyle = "#c08755";
+        ctx.fillRect(x + 2, y + 2, w - 4, 3);
+      }
+      for (const trap of traps) drawHole(trap, false);
+      drawHole(goal, true);
+
+      const progress = falling ? Math.min(falling.elapsed / 0.32, 1) : 0;
+      const { x, y } = maze.ball;
+      if (progress === 1) return;
+      ctx.save();
+      ctx.translate(falling ? x + (falling.x - x) * progress : x,
+        falling ? y + (falling.y - y) * progress : y);
+      ctx.scale(1 - progress, 1 - progress);
+      ctx.globalAlpha = 1 - progress;
+      ctx.fillStyle = "#38221165";
+      ctx.beginPath();
+      ctx.ellipse(4, 7, 13, 9, 0, 0, Math.PI * 2);
+      ctx.fill();
+      const steel = ctx.createRadialGradient(-4, -5, 1, 0, 0, radius);
+      steel.addColorStop(0, "#ffffff");
+      steel.addColorStop(0.45, "#c8d3d5");
+      steel.addColorStop(0.82, "#7b898d");
+      steel.addColorStop(1, "#3d494d");
+      ctx.fillStyle = steel;
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function start(modeName) {
+      mode = modeName;
+      falling = null;
+      maze.reset();
+      intro.hidden = true;
+      reset.disabled = false;
+      calibrate.disabled = mode !== "tilt";
+      status.textContent = mode === "tilt" ? "Tilt toward the gold hole." : "Use the arrow keys to roll.";
+    }
+
+    function readOrientation(event) {
+      if (!Number.isFinite(event.beta) || !Number.isFinite(event.gamma)) return;
+      const beta = event.beta * Math.PI / 180;
+      const gamma = event.gamma * Math.PI / 180;
+      const angle = window.screen.orientation?.angle ?? window.orientation ?? 0;
+      rawTilt = { x: Math.cos(beta) * Math.sin(gamma), y: Math.sin(beta) };
+      if (angle !== screenAngle) {
+        screenAngle = angle;
+        neutral = rawTilt;
+        if (mode === "tilt") maze.ball.vx = maze.ball.vy = 0;
+      }
+      if (mode === "waiting") {
+        clearTimeout(sensorTimer);
+        enable.disabled = false;
+        neutral = rawTilt;
+        start("tilt");
+      }
+    }
+
+    function getTilt() {
+      if (mode === "keyboard") {
+        return {
+          x: (Number(keys.has("ArrowRight")) - Number(keys.has("ArrowLeft"))) * 0.55,
+          y: (Number(keys.has("ArrowDown")) - Number(keys.has("ArrowUp"))) * 0.55
+        };
+      }
+      const angle = screenAngle * Math.PI / 180;
+      const dx = rawTilt.x - neutral.x;
+      const dy = rawTilt.y - neutral.y;
+      return {
+        x: clamp(dx * Math.cos(angle) + dy * Math.sin(angle), -0.85, 0.85),
+        y: clamp(-dx * Math.sin(angle) + dy * Math.cos(angle), -0.85, 0.85)
+      };
+    }
+
+    function motionUnavailable(message) {
+      mode = "idle";
+      window.removeEventListener("deviceorientation", readOrientation);
+      enable.disabled = false;
+      prompt.textContent = message;
+    }
+
+    enable.addEventListener("click", async () => {
+      enable.disabled = true;
+      mode = "waiting";
+      try {
+        const sensor = window.DeviceOrientationEvent;
+        if (!window.isSecureContext || !sensor) {
+          motionUnavailable("Tilt needs an HTTPS page and a motion sensor. Arrow keys also work.");
+          return;
+        }
+        if (typeof sensor.requestPermission === "function" && await sensor.requestPermission() !== "granted") {
+          motionUnavailable("Motion access was denied. Allow it in Safari or use the arrow keys.");
+          return;
+        }
+        prompt.textContent = "Hold your iPad in your starting position…";
+        window.addEventListener("deviceorientation", readOrientation);
+        sensorTimer = setTimeout(() => {
+          motionUnavailable("No motion signal received. Try enabling tilt again or use the arrow keys.");
+        }, 2500);
+      } catch {
+        motionUnavailable("Safari couldn’t enable motion. Try again or use the arrow keys.");
+      }
+    });
+
+    calibrate.addEventListener("click", () => {
+      neutral = rawTilt;
+      maze.ball.vx = maze.ball.vy = 0;
+      status.textContent = "Tilt recentered.";
+    });
+    reset.addEventListener("click", () => start(mode));
+    replay.addEventListener("click", () => {
+      loadLevel(0);
+      start(mode);
+    });
+    window.addEventListener("keydown", event => {
+      if (!arrows.has(event.key) || event.altKey || event.metaKey || event.ctrlKey || mode === "waiting") return;
+      event.preventDefault();
+      if (mode === "idle") start("keyboard");
+      keys.add(event.key);
+    });
+    window.addEventListener("keyup", event => keys.delete(event.key));
+    window.addEventListener("blur", () => keys.clear());
+
+    function simulate(dt) {
+      if (falling) {
+        falling.elapsed += dt;
+        if (falling.elapsed < 0.4) return;
+        if (!falling.goal) {
+          start(mode);
+          status.textContent = "Back at the start. Try again.";
+        } else if (levelIndex + 1 < levels.length) {
+          loadLevel(levelIndex + 1);
+          start(mode);
+        } else if (intro.hidden) {
+          intro.hidden = false;
+          enable.hidden = true;
+          replay.hidden = false;
+          prompt.textContent = "Maze cleared!";
+          status.textContent = "You reached the gold hole.";
+          replay.focus();
+        }
+        return;
+      }
+      const result = maze.advance(getTilt(), dt);
+      if (result) falling = { ...result, elapsed: 0 };
+    }
+
+    let previousFrame;
+    let remaining = 0;
+    function frame(time) {
+      const elapsed = previousFrame === undefined ? 0 : (time - previousFrame) / 1000;
+      previousFrame = time;
+      remaining += Math.min(elapsed, 0.05);
+      while (remaining >= step) {
+        if (intro.hidden) simulate(step);
+        remaining -= step;
+      }
+      draw();
+      requestAnimationFrame(frame);
+    }
+
+    loadLevel(0);
+    new ResizeObserver(resize).observe(canvas);
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>
