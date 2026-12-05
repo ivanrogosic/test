@@ -24,6 +24,10 @@
     header, footer { justify-content: space-between; flex-wrap: wrap; }
     h1 { margin: 0; font: bold clamp(35px, 7vw, 64px)/1 Georgia, serif; }
     #level { color: #f2c385; }
+    #tilt-readout {
+      color: #f2c385; border: 1px solid #83866c; border-radius: 8px; padding: 6px 9px;
+      font: 13px/1.35 ui-monospace, monospace; font-variant-numeric: tabular-nums;
+    }
     #tray { position: relative; margin: 12px 0; }
     canvas { display: block; width: 100%; aspect-ratio: 880 / 560; }
     #intro {
@@ -49,6 +53,7 @@
     <header>
       <h1>Roll</h1>
       <span id="level"></span>
+      <span id="tilt-readout" hidden></span>
     </header>
     <div id="tray">
       <canvas id="board" role="img" aria-label="Wooden maze with a steel ball, dark trap holes and a gold goal"></canvas>
@@ -147,6 +152,7 @@
     const ctx = canvas.getContext("2d");
     const status = document.querySelector("#status");
     const intro = document.querySelector("#intro");
+    const tiltReadout = document.querySelector("#tilt-readout");
     const prompt = document.querySelector("#prompt");
     const enable = document.querySelector("#enable");
     const replay = document.querySelector("#replay");
@@ -265,14 +271,30 @@
       intro.hidden = true;
       reset.disabled = false;
       calibrate.disabled = mode !== "tilt";
+      tiltReadout.hidden = mode !== "tilt";
+      if (mode === "tilt") updateTiltReadout();
       status.textContent = mode === "tilt" ? "Tilt toward the gold hole." : "Use the arrow keys to roll.";
+    }
+
+    function updateTiltReadout() {
+      const { x, y } = getTilt();
+      const direction = (value, negative, positive) =>
+        Math.abs(value) < 0.02 ? "· 0.00" : (value < 0 ? negative : positive) + " " + Math.abs(value).toFixed(2);
+      const screen = window.screen.orientation?.angle;
+      const anglesDisagree = Number.isFinite(screen) && (screen - screenAngle) % 360 !== 0;
+      tiltReadout.textContent = "Tilt " + direction(x, "←", "→") + "  " + direction(y, "↑", "↓")
+        + " · " + screenAngle + "°" + (anglesDisagree ? " / " + screen + "°" : "");
     }
 
     function readOrientation(event) {
       if (!Number.isFinite(event.beta) || !Number.isFinite(event.gamma)) return;
       const beta = event.beta * Math.PI / 180;
       const gamma = event.gamma * Math.PI / 180;
-      const angle = window.screen.orientation?.angle ?? window.orientation ?? 0;
+      // iPad motion axes use a portrait reference. Safari's legacy window angle
+      // uses that reference and is stable across Screen Orientation API sign changes.
+      const legacy = window.orientation;
+      const screen = window.screen.orientation?.angle;
+      const angle = Number.isFinite(legacy) ? legacy : (screen ?? 0);
       rawTilt = { x: Math.cos(beta) * Math.sin(gamma), y: Math.sin(beta) };
       if (angle !== screenAngle) {
         screenAngle = angle;
@@ -284,6 +306,8 @@
         enable.disabled = false;
         neutral = rawTilt;
         start("tilt");
+      } else if (mode === "tilt") {
+        updateTiltReadout();
       }
     }
 
@@ -336,6 +360,7 @@
     calibrate.addEventListener("click", () => {
       neutral = rawTilt;
       maze.ball.vx = maze.ball.vy = 0;
+      updateTiltReadout();
       status.textContent = "Tilt recentered.";
     });
     reset.addEventListener("click", () => start(mode));
