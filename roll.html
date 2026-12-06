@@ -458,8 +458,10 @@
       }
       ctx.clearRect(-margin, -margin, width + margin * 2, height + margin * 2);
 
+      // Keep the board's underside below the playfield in screen coordinates.
+      const underside = 7;
       ctx.fillStyle = "#080d12";
-      ctx.fillRect(0, 7, width, height);
+      ctx.fillRect(portrait.matches ? underside : 0, portrait.matches ? 0 : underside, width, height);
       const slate = ctx.createLinearGradient(0, 0, width * 0.6, height);
       slate.addColorStop(0, "#24323d");
       slate.addColorStop(1, "#131e29");
