@@ -159,6 +159,7 @@
 
     const radius = 12;
     const step = 1 / 120;
+    const spawnDuration = 0.5;
     const rollingAcceleration = 850;
     const rollingResistance = 18;
     const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -330,6 +331,7 @@
     const margin = 20;
     const bestTimes = new Map();
     let levelIndex = 0;
+    let spawnRemaining = 0;
     let attemptStarted = null;
     let attemptEnded = null;
     let pausedAt = null;
@@ -491,7 +493,7 @@
       const glow = ctx.createRadialGradient(x, y, 0, x, y, radius * 2.8);
       glow.addColorStop(0, "#78f3c7b0");
       glow.addColorStop(1, "#78f3c700");
-      ctx.globalAlpha = 1 - progress;
+      ctx.globalAlpha = (1 - progress) * spawnProgress;
       ctx.fillStyle = glow;
       ctx.fillRect(x - radius * 3, y - radius * 3, radius * 6, radius * 6);
 
@@ -561,6 +563,18 @@
       const progress = falling ? Math.min(falling.elapsed / 0.32, 1) : 0;
       const { x, y } = maze.ball;
       if (progress === 1) return;
+      const spawnProgress = 1 - spawnRemaining / spawnDuration;
+      if (spawnRemaining > 0) {
+        ctx.save();
+        ctx.globalAlpha = 0.85 * (1 - spawnProgress);
+        ctx.strokeStyle = "#78f3c7";
+        ctx.lineWidth = 2;
+        const ringRadius = reducedMotion.matches ? radius + 14 : radius + 24 * (1 - spawnProgress);
+        ctx.beginPath();
+        ctx.arc(x, y, ringRadius, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
       ctx.save();
       ctx.translate(falling ? x + (falling.x - x) * progress : x,
         falling ? y + (falling.y - y) * progress : y);
@@ -584,7 +598,8 @@
 
     function start(modeName) {
       mode = modeName;
-      attemptStarted = performance.now();
+      spawnRemaining = spawnDuration;
+      attemptStarted = null;
       attemptEnded = null;
       updateTimer();
       intro.classList.remove("is-finish", "is-record");
@@ -719,6 +734,12 @@
           showResult(falling.score);
         }
         return;
+      }
+      if (spawnRemaining > 0) {
+        spawnRemaining -= dt;
+        if (spawnRemaining > 1e-9) return;
+        spawnRemaining = 0;
+        attemptStarted = performance.now();
       }
       const tilt = getTilt();
       // The canvas turns clockwise in portrait. Apply its inverse to screen input.
