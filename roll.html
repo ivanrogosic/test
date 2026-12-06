@@ -99,6 +99,8 @@
 
     const radius = 12;
     const step = 1 / 120;
+    const rollingAcceleration = 850;
+    const rollingResistance = 18;
     const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
     class Maze {
@@ -130,19 +132,31 @@
 
       advance(tilt, dt) {
         const ball = this.ball;
-        const drag = Math.exp(-1.35 * dt);
-        ball.vx = (ball.vx + tilt.x * 1150 * dt) * drag;
-        ball.vy = (ball.vy + tilt.y * 1150 * dt) * drag;
-        this.move("x", "vx", dt);
-        this.move("y", "vy", dt);
+        ball.vx += tilt.x * rollingAcceleration * dt;
+        ball.vy += tilt.y * rollingAcceleration * dt;
 
+        // Rolling resistance removes a fixed amount of speed per second.
+        const speed = Math.hypot(ball.vx, ball.vy);
+        if (speed > 0) {
+          const retainedSpeed = Math.max(0, speed - rollingResistance * dt) / speed;
+          ball.vx *= retainedSpeed;
+          ball.vy *= retainedSpeed;
+        }
+
+        // Keep each move short enough to detect walls and holes at high speed.
+        const slices = Math.max(1, Math.ceil(Math.hypot(ball.vx, ball.vy) * dt / (radius / 2)));
+        const sliceTime = dt / slices;
         const { width, height, goal, traps } = this.level;
         const catches = hole => Math.hypot(ball.x - hole.x, ball.y - hole.y) <= hole.radius - radius * 0.45;
-        if (catches(goal)) return { goal: true, x: goal.x, y: goal.y };
-        const trap = traps.find(catches);
-        if (trap) return { x: trap.x, y: trap.y };
-        if (ball.x < 0 || ball.x > width || ball.y < 0 || ball.y > height) {
-          return { x: ball.x + ball.vx * 0.1, y: ball.y + ball.vy * 0.1 };
+        for (let slice = 0; slice < slices; slice++) {
+          this.move("x", "vx", sliceTime);
+          this.move("y", "vy", sliceTime);
+          if (catches(goal)) return { goal: true, x: goal.x, y: goal.y };
+          const trap = traps.find(catches);
+          if (trap) return { x: trap.x, y: trap.y };
+          if (ball.x < 0 || ball.x > width || ball.y < 0 || ball.y > height) {
+            return { x: ball.x + ball.vx * 0.1, y: ball.y + ball.vy * 0.1 };
+          }
         }
         return null;
       }
