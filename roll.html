@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#101419">
-  <title>Roll</title>
+  <title>Tiltball</title>
   <style>
     :root {
       color-scheme: dark;
@@ -39,18 +39,25 @@
     header, footer { justify-content: space-between; flex-wrap: wrap; }
     nav { flex-wrap: wrap; }
     h1 { margin: 0; font-size: clamp(32px, 5vw, 52px); font-weight: 900; line-height: .95; letter-spacing: -.05em; text-transform: uppercase; }
-    #level { color: var(--muted); font-size: 13px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
-    #run-stats { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 13px; }
-    #timer { color: var(--text); font: 700 15px ui-monospace, monospace; }
+    #level { color: var(--mint); font-size: 13px; }
+    #level::after { content: " ⌄"; }
+    #run-stats { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; font: 700 16px ui-monospace, monospace; }
+    #best { color: var(--muted); font-size: 12px; }
+    @media (orientation: portrait), (max-width: 540px) {
+      #run-stats { flex-basis: 100%; }
+    }
     #run-result { color: var(--muted); white-space: pre-line; font-variant-numeric: tabular-nums; }
     #intro.is-finish #prompt { font-size: clamp(18px, 3vw, 29px); font-weight: 900; color: var(--mint); }
     #intro.is-record #prompt { color: #ffe193; }
     #intro.is-record { border-color: #ffe193; box-shadow: 0 0 32px #ffe1933d, 0 16px 50px #060b10d0; }
-    #tilt-readout {
-      color: var(--mint); background: var(--surface); border: 1px solid var(--border);
-      border-radius: 10px; padding: 6px 9px;
-      font: 13px/1.35 ui-monospace, monospace; font-variant-numeric: tabular-nums;
+    #levels-dialog {
+      width: min(300px, calc(100% - 32px)); padding: 20px; border: 1px solid #536e75;
+      border-radius: 16px; background: #1c272d; color: var(--text);
     }
+    #levels-dialog::backdrop { background: #080c10b8; }
+    #levels-dialog h2 { margin: 0; font-size: 20px; }
+    #levels-dialog p { margin: 12px 0; color: var(--muted); }
+    #sound[aria-pressed="true"] { color: var(--mint); }
     #tray { position: relative; margin: 12px 0; }
     canvas { display: block; width: 100%; aspect-ratio: 880 / 560; }
     #intro {
@@ -71,17 +78,17 @@
     #enable, #replay { background: var(--mint); color: #101c20; border-color: var(--mint); font-weight: 850; }
     button:disabled { opacity: .55; cursor: default; }
     button:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
-    #status { margin: 0; color: var(--muted); }
+    #status { flex-basis: 100%; margin: 0; color: var(--muted); }
+    footer nav { margin-left: auto; }
     @media (max-width: 450px) { footer { align-items: flex-start; } }
   </style>
 </head>
 <body>
   <main>
     <header>
-      <h1>Roll</h1>
-      <span id="level"></span>
-      <div id="run-stats"><span id="attempt">Attempt 1</span><span id="timer" aria-label="Run time">0:00.00</span></div>
-      <span id="tilt-readout" hidden></span>
+      <h1>Tiltball</h1>
+      <button id="level" type="button" aria-haspopup="dialog" aria-controls="levels-dialog"></button>
+      <div id="run-stats"><span id="timer">0:00.00</span><span id="best">Best —</span></div>
     </header>
     <div id="tray">
       <canvas id="board" role="img" aria-label="Slate maze with a frosted ceramic ball, coral trap holes and a mint double-ring goal"></canvas>
@@ -93,13 +100,18 @@
       </div>
     </div>
     <footer>
-      <p id="status" role="status">Coral holes and open edges reset the maze.</p>
+      <button id="sound" type="button" aria-label="Sound" aria-pressed="true">Sound on</button>
       <nav aria-label="Game controls">
         <button id="calibrate" disabled>Recenter tilt</button>
         <button id="reset" disabled>Restart</button>
-        <button id="sound" aria-pressed="false">Mute sound</button>
       </nav>
+      <p id="status" role="status">Coral holes and open edges reset the maze.</p>
     </footer>
+    <dialog id="levels-dialog" aria-labelledby="levels-title">
+      <h2 id="levels-title">Levels</h2>
+      <p>Level selection is coming later.</p>
+      <form method="dialog"><button autofocus>Close</button></form>
+    </dialog>
   </main>
   <script>
     "use strict";
@@ -272,9 +284,10 @@
     const ctx = canvas.getContext("2d");
     const status = document.querySelector("#status");
     const intro = document.querySelector("#intro");
-    const tiltReadout = document.querySelector("#tilt-readout");
+    const levelButton = document.querySelector("#level");
+    const levelsDialog = document.querySelector("#levels-dialog");
+    const bestLabel = document.querySelector("#best");
     const prompt = document.querySelector("#prompt");
-    const attemptLabel = document.querySelector("#attempt");
     const timer = document.querySelector("#timer");
     const runResult = document.querySelector("#run-result");
     const enable = document.querySelector("#enable");
@@ -282,18 +295,38 @@
     const calibrate = document.querySelector("#calibrate");
     const reset = document.querySelector("#reset");
     const sound = document.querySelector("#sound");
+    const soundPreference = "tiltball-sound";
+    try { audio.muted = localStorage.getItem(soundPreference) === "off"; } catch { /* Use the default. */ }
+    function updateSoundButton() {
+      sound.textContent = audio.muted ? "Sound off" : "Sound on";
+      sound.setAttribute("aria-pressed", String(!audio.muted));
+    }
+    updateSoundButton();
     sound.addEventListener("click", () => {
       audio.setMuted(!audio.muted);
-      sound.setAttribute("aria-pressed", String(audio.muted));
+      updateSoundButton();
+      try { localStorage.setItem(soundPreference, audio.muted ? "off" : "on"); } catch { /* Keep the current setting. */ }
     });
     const arrows = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"]);
     const keys = new Set();
     const margin = 20;
     const bestTimes = new Map();
     let levelIndex = 0;
-    let attempt = 1;
     let attemptStarted = null;
     let attemptEnded = null;
+    let pausedAt = null;
+
+    levelButton.addEventListener("click", () => {
+      levelsDialog.showModal();
+      pausedAt = performance.now();
+      keys.clear();
+    });
+    levelsDialog.addEventListener("close", () => {
+      if (attemptStarted !== null && attemptEnded === null) {
+        attemptStarted += performance.now() - Math.max(pausedAt, attemptStarted);
+      }
+      pausedAt = null;
+    });
 
     function formatTime(centiseconds) {
       const minutes = Math.floor(centiseconds / 6000);
@@ -303,7 +336,7 @@
 
     function elapsedTime(now = performance.now()) {
       if (attemptStarted === null) return 0;
-      return Math.max(0, Math.round(((attemptEnded ?? now) - attemptStarted) / 10));
+      return Math.max(0, Math.round(((attemptEnded ?? pausedAt ?? now) - attemptStarted) / 10));
     }
 
     function updateTimer() {
@@ -311,8 +344,7 @@
       if (timer.textContent !== value) timer.textContent = value;
     }
 
-    function scoreRun(time) {
-      const key = "roll-best-time:" + maze.level.id;
+    function readBest(key) {
       let previousBest = bestTimes.get(key);
       if (previousBest === undefined) {
         try {
@@ -321,12 +353,23 @@
           if (saved !== null && Number.isSafeInteger(value) && value >= 0) previousBest = value;
         } catch { /* The in-memory record still works if browser storage is unavailable. */ }
       }
+      return previousBest;
+    }
+
+    function updateBest(best) {
+      bestLabel.textContent = "Best " + (best === undefined ? "—" : formatTime(best));
+    }
+
+    function scoreRun(time) {
+      const key = "roll-best-time:" + maze.level.id;
+      const previousBest = readBest(key);
       const record = previousBest !== undefined && time < previousBest;
       const best = previousBest === undefined ? time : Math.min(previousBest, time);
       bestTimes.set(key, best);
       if (previousBest === undefined || record) {
         try { localStorage.setItem(key, String(best)); } catch { /* Keep the in-memory result. */ }
       }
+      updateBest(best);
       return { time, best, record, previousBest };
     }
     let maze;
@@ -340,11 +383,11 @@
 
     function loadLevel(index) {
       levelIndex = index;
-      attempt = 1;
       maze = new Maze(levels[index]);
       wallPaths = buildWallPaths(maze.level.walls);
       const { name } = maze.level;
-      document.querySelector("#level").textContent = levels.length > 1 ? `${index + 1} · ${name}` : name;
+      levelButton.textContent = levels.length > 1 ? `${index + 1} · ${name}` : name;
+      updateBest(readBest("roll-best-time:" + maze.level.id));
       fitBoard();
       falling = null;
     }
@@ -525,7 +568,6 @@
       mode = modeName;
       attemptStarted = performance.now();
       attemptEnded = null;
-      attemptLabel.textContent = "Attempt " + attempt;
       updateTimer();
       intro.classList.remove("is-finish", "is-record");
       runResult.hidden = true;
@@ -534,19 +576,7 @@
       intro.hidden = true;
       reset.disabled = false;
       calibrate.disabled = mode !== "tilt";
-      tiltReadout.hidden = mode !== "tilt";
-      if (mode === "tilt") updateTiltReadout();
       status.textContent = mode === "tilt" ? "Tilt toward the mint-ringed hole." : "Use the arrow keys to roll.";
-    }
-
-    function updateTiltReadout() {
-      const { x, y } = getTilt();
-      const direction = (value, negative, positive) =>
-        Math.abs(value) < 0.02 ? "· 0.00" : (value < 0 ? negative : positive) + " " + Math.abs(value).toFixed(2);
-      const screen = window.screen.orientation?.angle;
-      const anglesDisagree = Number.isFinite(screen) && (screen - screenAngle) % 360 !== 0;
-      tiltReadout.textContent = "Tilt " + direction(x, "←", "→") + "  " + direction(y, "↑", "↓")
-        + " · " + screenAngle + "°" + (anglesDisagree ? " / " + screen + "°" : "");
     }
 
     function readOrientation(event) {
@@ -569,8 +599,6 @@
         enable.disabled = false;
         neutral = rawTilt;
         start("tilt");
-      } else if (mode === "tilt") {
-        updateTiltReadout();
       }
     }
 
@@ -624,12 +652,10 @@
     calibrate.addEventListener("click", () => {
       neutral = rawTilt;
       maze.ball.vx = maze.ball.vy = 0;
-      updateTiltReadout();
       status.textContent = "Tilt recentered.";
     });
     reset.addEventListener("click", () => {
       audio.enable();
-      attempt++;
       start(mode);
     });
     replay.addEventListener("click", () => {
@@ -638,7 +664,7 @@
       start(mode);
     });
     window.addEventListener("keydown", event => {
-      if (!arrows.has(event.key) || event.altKey || event.metaKey || event.ctrlKey || mode === "waiting") return;
+      if (!arrows.has(event.key) || event.altKey || event.metaKey || event.ctrlKey || mode === "waiting" || pausedAt !== null) return;
       event.preventDefault();
       if (mode === "idle") {
         audio.enable();
@@ -653,7 +679,7 @@
       intro.classList.add("is-finish");
       intro.classList.toggle("is-record", record);
       prompt.textContent = record ? "New personal best!" : previousBest === undefined ? "Personal best set!" : "Maze cleared!";
-      runResult.textContent = formatTime(time) + " · Attempt " + attempt + "\nBest " + formatTime(best)
+      runResult.textContent = formatTime(time) + "\nBest " + formatTime(best)
         + (record ? " · " + ((previousBest - time) / 100).toFixed(2) + " s faster" : "");
       runResult.hidden = false;
       intro.hidden = false;
@@ -669,7 +695,6 @@
         falling.elapsed += dt;
         if (falling.elapsed < (falling.goal ? 0.8 : 0.4)) return;
         if (!falling.goal) {
-          attempt++;
           start(mode);
           status.textContent = "Back at the start. Try again.";
         } else {
@@ -699,7 +724,7 @@
       previousFrame = time;
       remaining += Math.min(elapsed, 0.05);
       while (remaining >= step) {
-        if (intro.hidden) simulate(step);
+        if (intro.hidden && pausedAt === null) simulate(step);
         remaining -= step;
       }
       updateTimer();
