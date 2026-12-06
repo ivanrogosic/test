@@ -84,7 +84,7 @@
       <span id="tilt-readout" hidden></span>
     </header>
     <div id="tray">
-      <canvas id="board" role="img" aria-label="Slate maze with a steel ball, coral trap holes and a mint double-ring goal"></canvas>
+      <canvas id="board" role="img" aria-label="Slate maze with a frosted ceramic ball, coral trap holes and a mint double-ring goal"></canvas>
       <div id="intro">
         <p id="prompt">Hold your iPad comfortably, then enable tilt. Guide the ball into the mint-ringed hole.</p>
         <p id="run-result" hidden></p>
@@ -509,14 +509,14 @@
       ctx.globalAlpha = 1 - progress;
       ctx.fillStyle = "#080d1399";
       ctx.beginPath();
-      ctx.ellipse(4, 7, 13, 9, 0, 0, Math.PI * 2);
+      ctx.ellipse(2, 6, radius, radius * 0.62, 0, 0, Math.PI * 2);
       ctx.fill();
-      const steel = ctx.createRadialGradient(-4, -5, 1, 0, 0, radius);
-      steel.addColorStop(0, "#ffffff");
-      steel.addColorStop(0.45, "#c8d3d5");
-      steel.addColorStop(0.82, "#7b898d");
-      steel.addColorStop(1, "#3d494d");
-      ctx.fillStyle = steel;
+      const ceramic = ctx.createRadialGradient(-3, -5, 0, 0, 0, radius);
+      ceramic.addColorStop(0, "#f5fafb");
+      ceramic.addColorStop(0.58, "#dce8ed");
+      ceramic.addColorStop(0.84, "#b0c5d1");
+      ceramic.addColorStop(1, "#839cab");
+      ctx.fillStyle = ceramic;
       ctx.beginPath();
       ctx.arc(0, 0, radius, 0, Math.PI * 2);
       ctx.fill();
