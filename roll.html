@@ -193,20 +193,6 @@
             this.output = context.createGain();
             this.output.connect(context.destination);
 
-            // Loop a quiet noise texture through a filter to suggest surface contact.
-            const noise = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
-            const samples = noise.getChannelData(0);
-            for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
-            const source = context.createBufferSource();
-            source.buffer = noise;
-            source.loop = true;
-            this.filter = context.createBiquadFilter();
-            this.filter.type = "bandpass";
-            this.filter.frequency.value = 140;
-            this.rollGain = context.createGain();
-            this.rollGain.gain.value = 0;
-            source.connect(this.filter).connect(this.rollGain).connect(this.output);
-            source.start();
             this.context = context;
           }
           if (this.context.state !== "running") this.context.resume().catch(() => {});
@@ -221,14 +207,6 @@
         if (this.context) {
           this.output.gain.setTargetAtTime(muted ? 0 : 1, this.context.currentTime, 0.02);
         }
-      }
-
-      roll(speed) {
-        if (this.context?.state !== "running") return;
-        const amount = clamp((speed - 8) / 650, 0, 1);
-        const now = this.context.currentTime;
-        this.rollGain.gain.setTargetAtTime(0.16 * Math.sqrt(amount), now, 0.06);
-        this.filter.frequency.setTargetAtTime(140 + 620 * amount, now, 0.06);
       }
 
       tone(from, to, duration, volume, delay = 0, type = "sine") {
@@ -527,9 +505,6 @@
     });
     window.addEventListener("keyup", event => keys.delete(event.key));
     window.addEventListener("blur", () => keys.clear());
-    document.addEventListener("visibilitychange", () => {
-      if (document.hidden) audio.roll(0);
-    });
 
     function simulate(dt) {
       if (falling) {
@@ -570,7 +545,6 @@
         if (intro.hidden) simulate(step);
         remaining -= step;
       }
-      audio.roll(intro.hidden && !falling && !document.hidden ? Math.hypot(maze.ball.vx, maze.ball.vy) : 0);
       draw();
       requestAnimationFrame(frame);
     }
