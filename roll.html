@@ -40,6 +40,12 @@
     nav { flex-wrap: wrap; }
     h1 { margin: 0; font-size: clamp(32px, 5vw, 52px); font-weight: 900; line-height: .95; letter-spacing: -.05em; text-transform: uppercase; }
     #level { color: var(--muted); font-size: 13px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+    #run-stats { display: flex; align-items: center; gap: 12px; color: var(--muted); font-size: 13px; }
+    #timer { color: var(--text); font: 700 15px ui-monospace, monospace; }
+    #run-result { color: var(--muted); white-space: pre-line; font-variant-numeric: tabular-nums; }
+    #intro.is-finish #prompt { font-size: clamp(18px, 3vw, 29px); font-weight: 900; color: var(--mint); }
+    #intro.is-record #prompt { color: #ffe193; }
+    #intro.is-record { border-color: #ffe193; box-shadow: 0 0 32px #ffe1933d, 0 16px 50px #060b10d0; }
     #tilt-readout {
       color: var(--mint); background: var(--surface); border: 1px solid var(--border);
       border-radius: 10px; padding: 6px 9px;
@@ -74,12 +80,14 @@
     <header>
       <h1>Roll</h1>
       <span id="level"></span>
+      <div id="run-stats"><span id="attempt">Attempt 1</span><span id="timer" aria-label="Run time">0:00.00</span></div>
       <span id="tilt-readout" hidden></span>
     </header>
     <div id="tray">
       <canvas id="board" role="img" aria-label="Slate maze with a steel ball, coral trap holes and a mint double-ring goal"></canvas>
       <div id="intro">
         <p id="prompt">Hold your iPad comfortably, then enable tilt. Guide the ball into the mint-ringed hole.</p>
+        <p id="run-result" hidden></p>
         <button id="enable">Enable tilt</button>
         <button id="replay" hidden>Play again</button>
       </div>
@@ -100,6 +108,7 @@
     // Each hole supplies its center and radius. Unwalled edges are open.
     const levels = [
       {
+        id: "first-roll",
         name: "First Roll",
         width: 840,
         height: 520,
@@ -242,7 +251,10 @@
       finish(result) {
         if (this.muted || this.context?.state !== "running") return;
         if (result.goal) {
-          [523.25, 659.25, 783.99].forEach((note, i) => this.tone(note, note, 0.32, 0.12, i * 0.085));
+          this.tone(155, 55, 0.22, 0.17, 0, "triangle");
+          [523.25, 659.25, 783.99, 1046.5].forEach((note, i) =>
+            this.tone(note, note, 0.34, 0.12, 0.06 + i * 0.075));
+          if (result.record) this.tone(1567.98, 1567.98, 0.45, 0.13, 0.37);
         } else if (result.trap) {
           this.tone(320, 95, 0.16, 0.16, 0, "triangle");
           this.tone(100, 57, 0.12, 0.08, 0.09);
@@ -256,11 +268,15 @@
     const main = document.querySelector("main");
     const canvas = document.querySelector("#board");
     const portrait = window.matchMedia("(orientation: portrait)");
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const ctx = canvas.getContext("2d");
     const status = document.querySelector("#status");
     const intro = document.querySelector("#intro");
     const tiltReadout = document.querySelector("#tilt-readout");
     const prompt = document.querySelector("#prompt");
+    const attemptLabel = document.querySelector("#attempt");
+    const timer = document.querySelector("#timer");
+    const runResult = document.querySelector("#run-result");
     const enable = document.querySelector("#enable");
     const replay = document.querySelector("#replay");
     const calibrate = document.querySelector("#calibrate");
@@ -273,7 +289,46 @@
     const arrows = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"]);
     const keys = new Set();
     const margin = 20;
+    const bestTimes = new Map();
     let levelIndex = 0;
+    let attempt = 1;
+    let attemptStarted = null;
+    let attemptEnded = null;
+
+    function formatTime(centiseconds) {
+      const minutes = Math.floor(centiseconds / 6000);
+      const seconds = String(Math.floor(centiseconds / 100) % 60).padStart(2, "0");
+      return minutes + ":" + seconds + "." + String(centiseconds % 100).padStart(2, "0");
+    }
+
+    function elapsedTime(now = performance.now()) {
+      if (attemptStarted === null) return 0;
+      return Math.max(0, Math.round(((attemptEnded ?? now) - attemptStarted) / 10));
+    }
+
+    function updateTimer() {
+      const value = formatTime(elapsedTime());
+      if (timer.textContent !== value) timer.textContent = value;
+    }
+
+    function scoreRun(time) {
+      const key = "roll-best-time:" + maze.level.id;
+      let previousBest = bestTimes.get(key);
+      if (previousBest === undefined) {
+        try {
+          const saved = localStorage.getItem(key);
+          const value = Number(saved);
+          if (saved !== null && Number.isSafeInteger(value) && value >= 0) previousBest = value;
+        } catch { /* The in-memory record still works if browser storage is unavailable. */ }
+      }
+      const record = previousBest !== undefined && time < previousBest;
+      const best = previousBest === undefined ? time : Math.min(previousBest, time);
+      bestTimes.set(key, best);
+      if (previousBest === undefined || record) {
+        try { localStorage.setItem(key, String(best)); } catch { /* Keep the in-memory result. */ }
+      }
+      return { time, best, record, previousBest };
+    }
     let maze;
     let mode = "idle";
     let falling;
@@ -284,6 +339,7 @@
 
     function loadLevel(index) {
       levelIndex = index;
+      attempt = 1;
       maze = new Maze(levels[index]);
       const { name } = maze.level;
       document.querySelector("#level").textContent = levels.length > 1 ? `${index + 1} · ${name}` : name;
@@ -327,6 +383,35 @@
         ctx.lineWidth = 2;
         ctx.stroke();
       }
+    }
+
+    function drawGoalPulse({ x, y, elapsed, score }) {
+      const still = reducedMotion.matches;
+      const progress = clamp(elapsed / 0.78, 0, 1);
+      const radius = maze.level.goal.radius;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0, 0, maze.level.width, maze.level.height);
+      ctx.clip();
+
+      const glow = ctx.createRadialGradient(x, y, 0, x, y, radius * 2.8);
+      glow.addColorStop(0, "#78f3c7b0");
+      glow.addColorStop(1, "#78f3c700");
+      ctx.globalAlpha = 1 - progress;
+      ctx.fillStyle = glow;
+      ctx.fillRect(x - radius * 3, y - radius * 3, radius * 6, radius * 6);
+
+      const rings = score.record ? ["#78f3c7", "#ffe193"] : ["#78f3c7"];
+      rings.forEach((color, i) => {
+        const wave = clamp((progress - i * 0.16) / (1 - i * 0.16), 0, 1);
+        ctx.beginPath();
+        ctx.arc(x, y, radius + (still ? 8 + i * 9 : wave * 310), 0, Math.PI * 2);
+        ctx.globalAlpha = (1 - wave) * (still ? 0.65 : 0.9);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = still ? 3 : 7 - wave * 5;
+        ctx.stroke();
+      });
+      ctx.restore();
     }
 
     function draw() {
@@ -382,6 +467,7 @@
       }
       for (const trap of traps) drawHole(trap, false);
       drawHole(goal, true);
+      if (falling?.goal) drawGoalPulse(falling);
 
       const progress = falling ? Math.min(falling.elapsed / 0.32, 1) : 0;
       const { x, y } = maze.ball;
@@ -409,6 +495,12 @@
 
     function start(modeName) {
       mode = modeName;
+      attemptStarted = performance.now();
+      attemptEnded = null;
+      attemptLabel.textContent = "Attempt " + attempt;
+      updateTimer();
+      intro.classList.remove("is-finish", "is-record");
+      runResult.hidden = true;
       falling = null;
       maze.reset();
       intro.hidden = true;
@@ -509,11 +601,12 @@
     });
     reset.addEventListener("click", () => {
       audio.enable();
+      attempt++;
       start(mode);
     });
     replay.addEventListener("click", () => {
       audio.enable();
-      loadLevel(0);
+      loadLevel(levelIndex + 1 < levels.length ? levelIndex + 1 : 0);
       start(mode);
     });
     window.addEventListener("keydown", event => {
@@ -528,23 +621,31 @@
     window.addEventListener("keyup", event => keys.delete(event.key));
     window.addEventListener("blur", () => keys.clear());
 
+    function showResult({ time, best, record, previousBest }) {
+      intro.classList.add("is-finish");
+      intro.classList.toggle("is-record", record);
+      prompt.textContent = record ? "New personal best!" : previousBest === undefined ? "Personal best set!" : "Maze cleared!";
+      runResult.textContent = formatTime(time) + " · Attempt " + attempt + "\nBest " + formatTime(best)
+        + (record ? " · " + ((previousBest - time) / 100).toFixed(2) + " s faster" : "");
+      runResult.hidden = false;
+      intro.hidden = false;
+      enable.hidden = true;
+      replay.hidden = false;
+      replay.textContent = levelIndex + 1 < levels.length ? "Next level" : "Play again";
+      status.textContent = prompt.textContent + " Time " + formatTime(time) + ".";
+      replay.focus();
+    }
+
     function simulate(dt) {
       if (falling) {
         falling.elapsed += dt;
-        if (falling.elapsed < 0.4) return;
+        if (falling.elapsed < (falling.goal ? 0.8 : 0.4)) return;
         if (!falling.goal) {
+          attempt++;
           start(mode);
           status.textContent = "Back at the start. Try again.";
-        } else if (levelIndex + 1 < levels.length) {
-          loadLevel(levelIndex + 1);
-          start(mode);
-        } else if (intro.hidden) {
-          intro.hidden = false;
-          enable.hidden = true;
-          replay.hidden = false;
-          prompt.textContent = "Maze cleared!";
-          status.textContent = "You reached the mint-ringed hole.";
-          replay.focus();
+        } else {
+          showResult(falling.score);
         }
         return;
       }
@@ -553,8 +654,11 @@
       const boardTilt = portrait.matches ? { x: tilt.y, y: -tilt.x } : tilt;
       const result = maze.advance(boardTilt, dt);
       if (result) {
-        falling = { ...result, elapsed: 0 };
-        audio.finish(result);
+        attemptEnded = performance.now();
+        const score = result.goal ? scoreRun(elapsedTime()) : null;
+        falling = { ...result, elapsed: 0, score };
+        if (result.goal) reset.disabled = true;
+        audio.finish({ ...result, record: score?.record });
       } else {
         audio.hit(maze.impact);
       }
@@ -570,6 +674,7 @@
         if (intro.hidden) simulate(step);
         remaining -= step;
       }
+      updateTimer();
       draw();
       requestAnimationFrame(frame);
     }
