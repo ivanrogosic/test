@@ -493,7 +493,7 @@
       const glow = ctx.createRadialGradient(x, y, 0, x, y, radius * 2.8);
       glow.addColorStop(0, "#78f3c7b0");
       glow.addColorStop(1, "#78f3c700");
-      ctx.globalAlpha = (1 - progress) * spawnProgress;
+      ctx.globalAlpha = 1 - progress;
       ctx.fillStyle = glow;
       ctx.fillRect(x - radius * 3, y - radius * 3, radius * 6, radius * 6);
 
@@ -579,7 +579,7 @@
       ctx.translate(falling ? x + (falling.x - x) * progress : x,
         falling ? y + (falling.y - y) * progress : y);
       ctx.scale(1 - progress, 1 - progress);
-      ctx.globalAlpha = 1 - progress;
+      ctx.globalAlpha = (1 - progress) * spawnProgress;
       ctx.fillStyle = "#080d1399";
       ctx.beginPath();
       ctx.ellipse(2, 6, radius, radius * 0.62, 0, 0, Math.PI * 2);
