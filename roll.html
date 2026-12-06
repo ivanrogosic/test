@@ -39,8 +39,16 @@
     header, footer { justify-content: space-between; flex-wrap: wrap; }
     nav { flex-wrap: wrap; }
     h1 { margin: 0; font-size: clamp(32px, 5vw, 52px); font-weight: 900; line-height: .95; letter-spacing: -.05em; text-transform: uppercase; }
-    #level { color: var(--mint); font-size: 13px; }
-    #level::after { content: " ⌄"; }
+    #level { display: inline-flex; align-items: center; gap: 7px; color: var(--mint); font-size: 13px; }
+    .icon-button { display: grid; place-items: center; width: 44px; padding: 0; }
+    .control-icon {
+      display: block; width: 20px; height: 20px; flex: none;
+      fill: none; stroke: currentColor; stroke-width: 1.8;
+      stroke-linecap: round; stroke-linejoin: round;
+    }
+    #level .control-icon { width: 17px; height: 17px; }
+    #sound[aria-pressed="true"] .mute-mark,
+    #sound[aria-pressed="false"] .sound-waves { display: none; }
     #run-stats { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; font: 700 16px ui-monospace, monospace; }
     #best { color: var(--muted); font-size: 12px; }
     @media (orientation: portrait), (max-width: 540px) {
@@ -87,7 +95,10 @@
   <main>
     <header>
       <h1>Tiltball</h1>
-      <button id="level" type="button" aria-haspopup="dialog" aria-controls="levels-dialog"></button>
+      <button id="level" type="button" aria-haspopup="dialog" aria-controls="levels-dialog">
+        <svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        <span id="level-name"></span>
+      </button>
       <div id="run-stats"><span id="timer">0:00.00</span><span id="best">Best —</span></div>
     </header>
     <div id="tray">
@@ -100,10 +111,16 @@
       </div>
     </div>
     <footer>
-      <button id="sound" type="button" aria-label="Sound" aria-pressed="true">Sound on</button>
+      <button id="sound" class="icon-button" type="button" aria-label="Sound" aria-pressed="true" title="Sound">
+        <svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path class="sound-waves" d="M15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/><path class="mute-mark" d="m16 10 5 5m0-5-5 5"/></svg>
+      </button>
       <nav aria-label="Game controls">
-        <button id="calibrate" disabled>Recenter tilt</button>
-        <button id="reset" disabled>Restart</button>
+        <button id="calibrate" class="icon-button" type="button" aria-label="Recenter tilt" title="Recenter tilt" disabled>
+          <svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
+        </button>
+        <button id="reset" class="icon-button" type="button" aria-label="Restart" title="Restart" disabled>
+          <svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 1 2.65 6.36M3 5v7h7"/></svg>
+        </button>
       </nav>
       <p id="status" role="status">Coral holes and open edges reset the maze.</p>
     </footer>
@@ -285,6 +302,7 @@
     const status = document.querySelector("#status");
     const intro = document.querySelector("#intro");
     const levelButton = document.querySelector("#level");
+    const levelName = document.querySelector("#level-name");
     const levelsDialog = document.querySelector("#levels-dialog");
     const bestLabel = document.querySelector("#best");
     const prompt = document.querySelector("#prompt");
@@ -298,7 +316,7 @@
     const soundPreference = "tiltball-sound";
     try { audio.muted = localStorage.getItem(soundPreference) === "off"; } catch { /* Use the default. */ }
     function updateSoundButton() {
-      sound.textContent = audio.muted ? "Sound off" : "Sound on";
+      sound.title = audio.muted ? "Turn sound on" : "Mute sound";
       sound.setAttribute("aria-pressed", String(!audio.muted));
     }
     updateSoundButton();
@@ -386,7 +404,7 @@
       maze = new Maze(levels[index]);
       wallPaths = buildWallPaths(maze.level.walls);
       const { name } = maze.level;
-      levelButton.textContent = levels.length > 1 ? `${index + 1} · ${name}` : name;
+      levelName.textContent = levels.length > 1 ? `${index + 1} · ${name}` : name;
       updateBest(readBest("roll-best-time:" + maze.level.id));
       fitBoard();
       falling = null;
