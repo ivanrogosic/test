@@ -28,7 +28,13 @@
       color: var(--text);
       font: 16px system-ui, sans-serif;
     }
-    main { width: min(100%, 980px, max(340px, calc((100dvh - 170px) * 1.57))); }
+    main {
+      width: min(100%, 980px);
+      width: min(100%, 980px, max(340px, calc((100dvh - 170px) * var(--board-ratio, 1.57))));
+    }
+    @media (orientation: portrait) {
+      main { width: min(100%, 740px, max(260px, calc((100dvh - 200px) * var(--board-ratio, .636)))); }
+    }
     header, footer, nav { display: flex; align-items: center; gap: 12px; }
     header, footer { justify-content: space-between; flex-wrap: wrap; }
     nav { flex-wrap: wrap; }
@@ -247,7 +253,9 @@
     }
 
     const audio = new GameAudio();
+    const main = document.querySelector("main");
     const canvas = document.querySelector("#board");
+    const portrait = window.matchMedia("(orientation: portrait)");
     const ctx = canvas.getContext("2d");
     const status = document.querySelector("#status");
     const intro = document.querySelector("#intro");
@@ -277,17 +285,27 @@
     function loadLevel(index) {
       levelIndex = index;
       maze = new Maze(levels[index]);
-      const { name, width, height } = maze.level;
+      const { name } = maze.level;
       document.querySelector("#level").textContent = levels.length > 1 ? `${index + 1} · ${name}` : name;
-      canvas.style.aspectRatio = `${width + 2 * margin} / ${height + 2 * margin}`;
-      resize();
+      fitBoard();
       falling = null;
+    }
+
+    function fitBoard() {
+      const { width, height } = maze.level;
+      const displayWidth = (portrait.matches ? height : width) + 2 * margin;
+      const displayHeight = (portrait.matches ? width : height) + 2 * margin;
+      canvas.style.aspectRatio = `${displayWidth} / ${displayHeight}`;
+      main.style.setProperty("--board-ratio", displayWidth / displayHeight);
+      resize();
     }
 
     function resize() {
       const bounds = canvas.getBoundingClientRect();
-      canvas.width = Math.round(bounds.width * devicePixelRatio);
-      canvas.height = Math.round(bounds.height * devicePixelRatio);
+      const width = Math.round(bounds.width * devicePixelRatio);
+      const height = Math.round(bounds.height * devicePixelRatio);
+      if (canvas.width !== width) canvas.width = width;
+      if (canvas.height !== height) canvas.height = height;
     }
 
     function drawHole(hole, isGoal) {
@@ -313,9 +331,13 @@
 
     function draw() {
       const { width, height, start, walls, goal, traps } = maze.level;
-      const sx = canvas.width / (width + margin * 2);
-      const sy = canvas.height / (height + margin * 2);
-      ctx.setTransform(sx, 0, 0, sy, margin * sx, margin * sy);
+      const sx = canvas.width / ((portrait.matches ? height : width) + 2 * margin);
+      const sy = canvas.height / ((portrait.matches ? width : height) + 2 * margin);
+      if (portrait.matches) {
+        ctx.setTransform(0, sy, -sx, 0, (height + margin) * sx, margin * sy);
+      } else {
+        ctx.setTransform(sx, 0, 0, sy, margin * sx, margin * sy);
+      }
       ctx.clearRect(-margin, -margin, width + margin * 2, height + margin * 2);
 
       ctx.fillStyle = "#080d12";
@@ -526,7 +548,10 @@
         }
         return;
       }
-      const result = maze.advance(getTilt(), dt);
+      const tilt = getTilt();
+      // The canvas turns clockwise in portrait. Apply its inverse to screen input.
+      const boardTilt = portrait.matches ? { x: tilt.y, y: -tilt.x } : tilt;
+      const result = maze.advance(boardTilt, dt);
       if (result) {
         falling = { ...result, elapsed: 0 };
         audio.finish(result);
@@ -550,6 +575,7 @@
     }
 
     loadLevel(0);
+    portrait.addEventListener("change", fitBoard);
     new ResizeObserver(resize).observe(canvas);
     requestAnimationFrame(frame);
   </script>
