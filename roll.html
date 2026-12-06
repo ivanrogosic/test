@@ -330,6 +330,7 @@
       return { time, best, record, previousBest };
     }
     let maze;
+    let wallPaths;
     let mode = "idle";
     let falling;
     let rawTilt;
@@ -341,6 +342,7 @@
       levelIndex = index;
       attempt = 1;
       maze = new Maze(levels[index]);
+      wallPaths = buildWallPaths(maze.level.walls);
       const { name } = maze.level;
       document.querySelector("#level").textContent = levels.length > 1 ? `${index + 1} · ${name}` : name;
       fitBoard();
@@ -362,6 +364,37 @@
       const height = Math.round(bounds.height * devicePixelRatio);
       if (canvas.width !== width) canvas.width = width;
       if (canvas.height !== height) canvas.height = height;
+    }
+
+    function buildWallPaths(walls) {
+      const fill = new Path2D();
+      const outline = new Path2D();
+      for (const [x, y, width, height] of walls) fill.rect(x, y, width, height);
+
+      // Subdivide at every wall edge so partially shared edges split at the junction.
+      const xs = [...new Set(walls.flatMap(([x, , width]) => [x, x + width]))].sort((a, b) => a - b);
+      const ys = [...new Set(walls.flatMap(([, y, , height]) => [y, y + height]))].sort((a, b) => a - b);
+      const covered = ys.slice(0, -1).map((top, row) => xs.slice(0, -1).map((left, col) =>
+        walls.some(([x, y, width, height]) =>
+          left >= x && xs[col + 1] <= x + width && top >= y && ys[row + 1] <= y + height)));
+
+      function edge(x1, y1, x2, y2) {
+        outline.moveTo(x1, y1);
+        outline.lineTo(x2, y2);
+      }
+
+      covered.forEach((cells, row) => cells.forEach((inside, col) => {
+        if (!inside) return;
+        const [left, right] = [xs[col], xs[col + 1]];
+        const [top, bottom] = [ys[row], ys[row + 1]];
+        // Draw only boundaries between a wall cell and empty space.
+        if (!covered[row - 1]?.[col]) edge(left, top, right, top);
+        if (!covered[row + 1]?.[col]) edge(left, bottom, right, bottom);
+        if (!cells[col - 1]) edge(left, top, left, bottom);
+        if (!cells[col + 1]) edge(right, top, right, bottom);
+      }));
+
+      return { fill, outline };
     }
 
     function drawHole(hole, isGoal) {
@@ -415,7 +448,7 @@
     }
 
     function draw() {
-      const { width, height, start, walls, goal, traps } = maze.level;
+      const { width, height, start, goal, traps } = maze.level;
       const sx = canvas.width / ((portrait.matches ? height : width) + 2 * margin);
       const sy = canvas.height / ((portrait.matches ? width : height) + 2 * margin);
       if (portrait.matches) {
@@ -455,16 +488,13 @@
       ctx.setLineDash([3, 5]);
       ctx.stroke();
       ctx.setLineDash([]);
-      for (const [x, y, w, h] of walls) {
-        ctx.fillStyle = "#080e16";
-        ctx.fillRect(x, y + 4, w, h);
-        ctx.fillStyle = "#435b69";
-        ctx.fillRect(x, y, w, h);
-        ctx.strokeStyle = "#7794a2";
-        ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
-        ctx.fillStyle = "#a6bbc5";
-        ctx.fillRect(x + 2, y + 2, w - 4, 2);
-      }
+      ctx.fillStyle = "#435b69";
+      ctx.fill(wallPaths.fill);
+      ctx.strokeStyle = "#7794a2";
+      ctx.lineWidth = 1.5;
+      ctx.lineCap = "square";
+      ctx.stroke(wallPaths.outline);
+      ctx.lineCap = "butt";
       for (const trap of traps) drawHole(trap, false);
       drawHole(goal, true);
       if (falling?.goal) drawGoalPulse(falling);
