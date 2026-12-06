@@ -31,6 +31,7 @@
     main { width: min(100%, 980px, max(340px, calc((100dvh - 170px) * 1.57))); }
     header, footer, nav { display: flex; align-items: center; gap: 12px; }
     header, footer { justify-content: space-between; flex-wrap: wrap; }
+    nav { flex-wrap: wrap; }
     h1 { margin: 0; font-size: clamp(32px, 5vw, 52px); font-weight: 900; line-height: .95; letter-spacing: -.05em; text-transform: uppercase; }
     #level { color: var(--muted); font-size: 13px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
     #tilt-readout {
@@ -82,6 +83,7 @@
       <nav aria-label="Game controls">
         <button id="calibrate" disabled>Recenter tilt</button>
         <button id="reset" disabled>Restart</button>
+        <button id="sound" aria-pressed="false">Mute sound</button>
       </nav>
     </footer>
   </main>
@@ -140,11 +142,13 @@
           const near = horizontal ? x : y;
           const far = horizontal ? x + width : y + height;
           ball[axis] = ball[velocity] > 0 ? near - reach : far + reach;
+          this.impact = Math.max(this.impact, Math.abs(ball[velocity]));
           ball[velocity] *= -0.22;
         }
       }
 
       advance(tilt, dt) {
+        this.impact = 0;
         const ball = this.ball;
         ball.vx += tilt.x * rollingAcceleration * dt;
         ball.vy += tilt.y * rollingAcceleration * dt;
@@ -167,7 +171,7 @@
           this.move("y", "vy", sliceTime);
           if (catches(goal)) return { goal: true, x: goal.x, y: goal.y };
           const trap = traps.find(catches);
-          if (trap) return { x: trap.x, y: trap.y };
+          if (trap) return { trap: true, x: trap.x, y: trap.y };
           if (ball.x < 0 || ball.x > width || ball.y < 0 || ball.y > height) {
             return { x: ball.x + ball.vx * 0.1, y: ball.y + ball.vy * 0.1 };
           }
@@ -176,6 +180,95 @@
       }
     }
 
+    class GameAudio {
+      muted = false;
+      lastImpact = -Infinity;
+
+      enable() {
+        const Audio = window.AudioContext || window.webkitAudioContext;
+        if (!Audio || this.muted) return;
+        try {
+          if (!this.context) {
+            const context = new Audio();
+            this.output = context.createGain();
+            this.output.connect(context.destination);
+
+            // Loop a quiet noise texture through a filter to suggest surface contact.
+            const noise = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
+            const samples = noise.getChannelData(0);
+            for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+            const source = context.createBufferSource();
+            source.buffer = noise;
+            source.loop = true;
+            this.filter = context.createBiquadFilter();
+            this.filter.type = "bandpass";
+            this.filter.frequency.value = 140;
+            this.rollGain = context.createGain();
+            this.rollGain.gain.value = 0;
+            source.connect(this.filter).connect(this.rollGain).connect(this.output);
+            source.start();
+            this.context = context;
+          }
+          if (this.context.state !== "running") this.context.resume().catch(() => {});
+        } catch {
+          // Gameplay remains available if audio initialization fails.
+        }
+      }
+
+      setMuted(muted) {
+        this.muted = muted;
+        if (!muted) this.enable();
+        if (this.context) {
+          this.output.gain.setTargetAtTime(muted ? 0 : 1, this.context.currentTime, 0.02);
+        }
+      }
+
+      roll(speed) {
+        if (this.context?.state !== "running") return;
+        const amount = clamp((speed - 8) / 650, 0, 1);
+        const now = this.context.currentTime;
+        this.rollGain.gain.setTargetAtTime(0.16 * Math.sqrt(amount), now, 0.06);
+        this.filter.frequency.setTargetAtTime(140 + 620 * amount, now, 0.06);
+      }
+
+      tone(from, to, duration, volume, delay = 0, type = "sine") {
+        const start = this.context.currentTime + delay;
+        const oscillator = this.context.createOscillator();
+        const gain = this.context.createGain();
+        oscillator.type = type;
+        oscillator.frequency.setValueAtTime(from, start);
+        oscillator.frequency.exponentialRampToValueAtTime(to, start + duration);
+        gain.gain.setValueAtTime(0.001, start);
+        gain.gain.linearRampToValueAtTime(volume, start + 0.008);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + duration);
+        oscillator.connect(gain).connect(this.output);
+        oscillator.start(start);
+        oscillator.stop(start + duration);
+      }
+
+      hit(speed) {
+        if (this.muted || this.context?.state !== "running" || speed < 35) return;
+        const now = this.context.currentTime;
+        if (now - this.lastImpact < 0.075) return;
+        this.lastImpact = now;
+        const strength = clamp(speed / 650, 0, 1);
+        this.tone(620 + strength * 380, 240, 0.075, 0.045 + strength * 0.11, 0, "triangle");
+      }
+
+      finish(result) {
+        if (this.muted || this.context?.state !== "running") return;
+        if (result.goal) {
+          [523.25, 659.25, 783.99].forEach((note, i) => this.tone(note, note, 0.32, 0.12, i * 0.085));
+        } else if (result.trap) {
+          this.tone(320, 95, 0.16, 0.16, 0, "triangle");
+          this.tone(100, 57, 0.12, 0.08, 0.09);
+        } else {
+          this.tone(270, 44, 0.31, 0.14);
+        }
+      }
+    }
+
+    const audio = new GameAudio();
     const canvas = document.querySelector("#board");
     const ctx = canvas.getContext("2d");
     const status = document.querySelector("#status");
@@ -186,6 +279,11 @@
     const replay = document.querySelector("#replay");
     const calibrate = document.querySelector("#calibrate");
     const reset = document.querySelector("#reset");
+    const sound = document.querySelector("#sound");
+    sound.addEventListener("click", () => {
+      audio.setMuted(!audio.muted);
+      sound.setAttribute("aria-pressed", String(audio.muted));
+    });
     const arrows = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"]);
     const keys = new Set();
     const margin = 20;
@@ -380,6 +478,7 @@
     }
 
     enable.addEventListener("click", async () => {
+      audio.enable();
       enable.disabled = true;
       mode = "waiting";
       try {
@@ -408,19 +507,29 @@
       updateTiltReadout();
       status.textContent = "Tilt recentered.";
     });
-    reset.addEventListener("click", () => start(mode));
+    reset.addEventListener("click", () => {
+      audio.enable();
+      start(mode);
+    });
     replay.addEventListener("click", () => {
+      audio.enable();
       loadLevel(0);
       start(mode);
     });
     window.addEventListener("keydown", event => {
       if (!arrows.has(event.key) || event.altKey || event.metaKey || event.ctrlKey || mode === "waiting") return;
       event.preventDefault();
-      if (mode === "idle") start("keyboard");
+      if (mode === "idle") {
+        audio.enable();
+        start("keyboard");
+      }
       keys.add(event.key);
     });
     window.addEventListener("keyup", event => keys.delete(event.key));
     window.addEventListener("blur", () => keys.clear());
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) audio.roll(0);
+    });
 
     function simulate(dt) {
       if (falling) {
@@ -443,7 +552,12 @@
         return;
       }
       const result = maze.advance(getTilt(), dt);
-      if (result) falling = { ...result, elapsed: 0 };
+      if (result) {
+        falling = { ...result, elapsed: 0 };
+        audio.finish(result);
+      } else {
+        audio.hit(maze.impact);
+      }
     }
 
     let previousFrame;
@@ -456,6 +570,7 @@
         if (intro.hidden) simulate(step);
         remaining -= step;
       }
+      audio.roll(intro.hidden && !falling && !document.hidden ? Math.hypot(maze.ball.vx, maze.ball.vy) : 0);
       draw();
       requestAnimationFrame(frame);
     }
