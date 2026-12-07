@@ -64,7 +64,9 @@
     }
     #levels-dialog::backdrop { background: #080c10b8; }
     #levels-dialog h2 { margin: 0; font-size: 20px; }
-    #levels-dialog p { margin: 12px 0; color: var(--muted); }
+    #level-options { display: grid; gap: 8px; margin: 12px 0; }
+    #level-options button { text-align: left; }
+    #level-options [aria-current="true"] { border-color: var(--mint); color: var(--mint); }
     #sound[aria-pressed="true"] { color: var(--mint); }
     #tray { position: relative; margin: 12px 0; }
     canvas { display: block; width: 100%; aspect-ratio: 880 / 560; }
@@ -126,14 +128,14 @@
     </footer>
     <dialog id="levels-dialog" aria-labelledby="levels-title">
       <h2 id="levels-title">Levels</h2>
-      <p>Level selection is coming later.</p>
+      <div id="level-options"></div>
       <form method="dialog"><button autofocus>Close</button></form>
     </dialog>
   </main>
   <script>
     "use strict";
 
-    // Level geometry uses board coordinates. Walls are [x, y, width, height].
+    // Walls are [x, y, width, height, optional rebound]. Slot coordinates are top-left.
     // Each hole supplies its center and radius. Unwalled edges are open.
     const levels = [
       {
@@ -154,6 +156,24 @@
           [0, 502, 288, 18], [410, 502, 430, 18],
           [205, 18, 20, 343], [410, 168, 20, 334], [611, 18, 20, 332]
         ]
+      },
+      {
+        id: "test-lab",
+        name: "Test Lab",
+        width: 840,
+        height: 520,
+        start: { x: 115, y: 105 },
+        goal: { x: 713, y: 420, radius: 24 },
+        traps: [],
+        slots: [
+          { x: 268, y: 268, width: 122, height: 70, corner: 10 },
+          { x: 455, y: 268, width: 125, height: 70, corner: 10 }
+        ],
+        bumpers: [{ x: 328, y: 375, radius: 23 }, { x: 511, y: 189, radius: 25 }],
+        walls: [
+          [0, 0, 840, 18], [0, 0, 18, 520], [822, 0, 18, 520], [0, 502, 840, 18],
+          [250, 18, 18, 367], [580, 135, 18, 367], [65, 480, 135, 22, 0.86]
+        ]
       }
     ];
 
@@ -162,7 +182,18 @@
     const spawnDuration = 0.5;
     const rollingAcceleration = 850;
     const rollingResistance = 18;
+    const wallRebound = 0.22;
+    const bumperRebound = 0.92;
+    const fallInset = radius * 0.45;
     const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
+
+    function insideSlot(ball, { x, y, width, height, corner }) {
+      // Signed distance to the rounded outline. Allow the ball to overhang the rim.
+      const dx = Math.abs(ball.x - x - width / 2) - (width / 2 - corner);
+      const dy = Math.abs(ball.y - y - height / 2) - (height / 2 - corner);
+      const distance = Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) + Math.min(Math.max(dx, dy), 0) - corner;
+      return distance <= -fallInset;
+    }
 
     class Maze {
       constructor(level) {
@@ -184,10 +215,11 @@
         const target = ball[axis] + speed * dt;
         ball[axis] = target;
         let resolved = target;
+        let rebound = wallRebound;
 
         // Test the same attempted move against every wall. At a join, keep the
         // first contact along that move and apply the bounce only once.
-        for (const [x, y, width, height] of this.level.walls) {
+        for (const [x, y, width, height, factor = wallRebound] of this.level.walls) {
           const dx = ball.x - clamp(ball.x, x, x + width);
           const dy = ball.y - clamp(ball.y, y, y + height);
           if (dx * dx + dy * dy >= radius * radius) continue;
@@ -195,18 +227,51 @@
           const reach = Math.sqrt(radius * radius - offset * offset);
           const near = horizontal ? x : y;
           const far = horizontal ? x + width : y + height;
-          resolved = forward ? Math.min(resolved, near - reach) : Math.max(resolved, far + reach);
+          const contact = forward ? near - reach : far + reach;
+          if (forward ? contact < resolved : contact > resolved) {
+            resolved = contact;
+            rebound = factor;
+          } else if (contact === resolved) {
+            rebound = Math.max(rebound, factor);
+          }
         }
 
         if (resolved !== target) {
           ball[axis] = resolved;
-          this.impact = Math.max(this.impact, Math.abs(speed));
-          ball[velocity] = -speed * 0.22;
+          this.recordImpact(Math.abs(speed), rebound > wallRebound ? "spring" : "wall");
+          ball[velocity] = -speed * rebound;
+        }
+      }
+
+      recordImpact(speed, kind) {
+        if (speed > this.impact) {
+          this.impact = speed;
+          this.impactKind = kind;
+        }
+      }
+
+      bounceOff(bumper) {
+        const ball = this.ball;
+        const dx = ball.x - bumper.x;
+        const dy = ball.y - bumper.y;
+        const distance = Math.hypot(dx, dy);
+        const separation = radius + bumper.radius;
+        if (distance >= separation || distance === 0) return;
+        const nx = dx / distance;
+        const ny = dy / distance;
+        ball.x = bumper.x + nx * separation;
+        ball.y = bumper.y + ny * separation;
+        const approach = ball.vx * nx + ball.vy * ny;
+        if (approach < 0) {
+          ball.vx -= (1 + bumperRebound) * approach * nx;
+          ball.vy -= (1 + bumperRebound) * approach * ny;
+          this.recordImpact(-approach, "bumper");
         }
       }
 
       advance(tilt, dt) {
         this.impact = 0;
+        this.impactKind = "wall";
         const ball = this.ball;
         ball.vx += tilt.x * rollingAcceleration * dt;
         ball.vy += tilt.y * rollingAcceleration * dt;
@@ -222,14 +287,16 @@
         // Keep each move short enough to detect walls and holes at high speed.
         const slices = Math.max(1, Math.ceil(Math.hypot(ball.vx, ball.vy) * dt / (radius / 2)));
         const sliceTime = dt / slices;
-        const { width, height, goal, traps } = this.level;
-        const catches = hole => Math.hypot(ball.x - hole.x, ball.y - hole.y) <= hole.radius - radius * 0.45;
+        const { width, height, goal, traps, slots = [], bumpers = [] } = this.level;
+        const catches = hole => Math.hypot(ball.x - hole.x, ball.y - hole.y) <= hole.radius - fallInset;
         for (let slice = 0; slice < slices; slice++) {
           this.move("x", "vx", sliceTime);
           this.move("y", "vy", sliceTime);
+          for (const bumper of bumpers) this.bounceOff(bumper);
           if (catches(goal)) return { goal: true, x: goal.x, y: goal.y };
           const trap = traps.find(catches);
           if (trap) return { trap: true, x: trap.x, y: trap.y };
+          if (slots.some(slot => insideSlot(ball, slot))) return { trap: true, x: ball.x, y: ball.y };
           if (ball.x < 0 || ball.x > width || ball.y < 0 || ball.y > height) {
             return { x: ball.x + ball.vx * 0.1, y: ball.y + ball.vy * 0.1 };
           }
@@ -282,13 +349,16 @@
         oscillator.stop(start + duration);
       }
 
-      hit(speed) {
+      hit(speed, kind) {
         if (this.muted || this.context?.state !== "running" || speed < 35) return;
         const now = this.context.currentTime;
         if (now - this.lastImpact < 0.075) return;
         this.lastImpact = now;
         const strength = clamp(speed / 650, 0, 1);
-        this.tone(620 + strength * 380, 240, 0.075, 0.045 + strength * 0.11, 0, "triangle");
+        const volume = 0.045 + strength * 0.11;
+        if (kind === "bumper") this.tone(460, 875 + strength * 190, 0.12, volume, 0, "triangle");
+        else if (kind === "spring") this.tone(280, 540 + strength * 180, 0.1, volume, 0, "triangle");
+        else this.tone(620 + strength * 380, 240, 0.075, volume, 0, "triangle");
       }
 
       finish(result) {
@@ -318,6 +388,7 @@
     const levelButton = document.querySelector("#level");
     const levelName = document.querySelector("#level-name");
     const levelsDialog = document.querySelector("#levels-dialog");
+    const levelOptions = document.querySelector("#level-options");
     const bestLabel = document.querySelector("#best");
     const prompt = document.querySelector("#prompt");
     const timer = document.querySelector("#timer");
@@ -351,6 +422,7 @@
 
     levelButton.addEventListener("click", () => {
       levelsDialog.showModal();
+      levelOptions.children[levelIndex].focus();
       pausedAt = performance.now();
       keys.clear();
     });
@@ -419,8 +491,10 @@
       maze = new Maze(levels[index]);
       wallPaths = buildWallPaths(maze.level.walls);
       const { name } = maze.level;
+      Array.from(levelOptions.children).forEach((button, i) => button.setAttribute("aria-current", String(i === index)));
       levelName.textContent = levels.length > 1 ? `${index + 1} · ${name}` : name;
       updateBest(readBest("roll-best-time:" + maze.level.id));
+      canvas.setAttribute("aria-label", name + " maze with a frosted ceramic ball, coral traps and a mint goal");
       fitBoard();
       falling = null;
     }
@@ -524,7 +598,7 @@
     }
 
     function draw() {
-      const { width, height, start, goal, traps } = maze.level;
+      const { width, height, start, goal, traps, walls, slots = [], bumpers = [] } = maze.level;
       const sx = canvas.width / ((portrait.matches ? height : width) + 2 * margin);
       const sy = canvas.height / ((portrait.matches ? width : height) + 2 * margin);
       if (portrait.matches) {
@@ -569,6 +643,36 @@
       ctx.lineCap = "square";
       ctx.stroke(wallPaths.outline);
       ctx.lineCap = "butt";
+      for (const [x, y, width, height, rebound = wallRebound] of walls) {
+        if (rebound <= wallRebound) continue;
+        ctx.fillStyle = "#6853a2";
+        ctx.fillRect(x + 1, y + 1, width - 2, height - 2);
+        ctx.fillStyle = "#bdabff";
+        if (width >= height) ctx.fillRect(x + 3, y + height / 2 - 2, width - 6, 4);
+        else ctx.fillRect(x + width / 2 - 2, y + 3, 4, height - 6);
+      }
+      for (const bumper of bumpers) {
+        ctx.beginPath();
+        ctx.arc(bumper.x, bumper.y, bumper.radius, 0, 2 * Math.PI);
+        ctx.fillStyle = "#4c3527";
+        ctx.fill();
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = "#ffc979";
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(bumper.x, bumper.y, bumper.radius * 0.48, 0, 2 * Math.PI);
+        ctx.fillStyle = "#ffc979";
+        ctx.fill();
+      }
+      for (const slot of slots) {
+        ctx.beginPath();
+        ctx.roundRect(slot.x, slot.y, slot.width, slot.height, slot.corner);
+        ctx.fillStyle = "#100e19";
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = "#ff876f";
+        ctx.stroke();
+      }
       for (const trap of traps) drawHole(trap, false);
       drawHole(goal, true);
       if (falling?.goal) drawGoalPulse(falling);
@@ -765,7 +869,7 @@
         if (result.goal) reset.disabled = true;
         audio.finish({ ...result, record: score?.record });
       } else {
-        audio.hit(maze.impact);
+        audio.hit(maze.impact, maze.impactKind);
       }
     }
 
@@ -784,6 +888,19 @@
       requestAnimationFrame(frame);
     }
 
+    levels.forEach(({ name }, index) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.textContent = name;
+      button.addEventListener("click", () => {
+        if (index !== levelIndex) {
+          loadLevel(index);
+          if (mode === "tilt" || mode === "keyboard") start(mode);
+        }
+        levelsDialog.close();
+      });
+      levelOptions.append(button);
+    });
     loadLevel(0);
     portrait.addEventListener("change", fitBoard);
     new ResizeObserver(resize).observe(canvas);
