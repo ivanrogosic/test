@@ -176,19 +176,32 @@
 
       move(axis, velocity, dt) {
         const ball = this.ball;
-        ball[axis] += ball[velocity] * dt;
+        const speed = ball[velocity];
+        if (speed === 0) return;
+
+        const horizontal = axis === "x";
+        const forward = speed > 0;
+        const target = ball[axis] + speed * dt;
+        ball[axis] = target;
+        let resolved = target;
+
+        // Test the same attempted move against every wall. At a join, keep the
+        // first contact along that move and apply the bounce only once.
         for (const [x, y, width, height] of this.level.walls) {
           const dx = ball.x - clamp(ball.x, x, x + width);
           const dy = ball.y - clamp(ball.y, y, y + height);
           if (dx * dx + dy * dy >= radius * radius) continue;
-          const horizontal = axis === "x";
           const offset = horizontal ? dy : dx;
           const reach = Math.sqrt(radius * radius - offset * offset);
           const near = horizontal ? x : y;
           const far = horizontal ? x + width : y + height;
-          ball[axis] = ball[velocity] > 0 ? near - reach : far + reach;
-          this.impact = Math.max(this.impact, Math.abs(ball[velocity]));
-          ball[velocity] *= -0.22;
+          resolved = forward ? Math.min(resolved, near - reach) : Math.max(resolved, far + reach);
+        }
+
+        if (resolved !== target) {
+          ball[axis] = resolved;
+          this.impact = Math.max(this.impact, Math.abs(speed));
+          ball[velocity] = -speed * 0.22;
         }
       }
 
