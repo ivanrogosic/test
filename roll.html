@@ -554,9 +554,9 @@
       return { fill, outline };
     }
 
-    function strokeHazard(width, drawStroke) {
+    function strokeHazard(width, drawStroke, color = "#596e7b") {
       ctx.save();
-      ctx.strokeStyle = "#596e7b";
+      ctx.strokeStyle = color;
       ctx.lineWidth = width;
       ctx.setLineDash([6, 6]);
       drawStroke();
@@ -582,7 +582,7 @@
         ctx.lineWidth = 2;
         ctx.stroke();
       } else {
-        strokeHazard(2, () => ctx.stroke());
+        strokeHazard(3, () => ctx.stroke(), "#91a4af");
       }
     }
 
