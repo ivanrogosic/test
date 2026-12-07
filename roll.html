@@ -85,7 +85,9 @@
       cursor: pointer; touch-action: manipulation;
     }
     button:not(:disabled):active { filter: brightness(1.2); }
-    #enable, #replay { background: var(--mint); color: #101c20; border-color: var(--mint); font-weight: 850; }
+    #finish-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+    #finish-actions[hidden] { display: none; }
+    #enable, #next-level, #next-level[hidden] + #replay { background: var(--mint); color: #101c20; border-color: var(--mint); font-weight: 850; }
     button:disabled { opacity: .55; cursor: default; }
     button:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
     #status { flex-basis: 100%; margin: 0; color: var(--muted); }
@@ -109,7 +111,10 @@
         <p id="prompt">Hold your iPad comfortably, then enable tilt. Guide the ball into the mint-ringed hole.</p>
         <p id="run-result" hidden></p>
         <button id="enable">Enable tilt</button>
-        <button id="replay" hidden>Play again</button>
+        <div id="finish-actions" hidden>
+          <button id="next-level" type="button">Next level</button>
+          <button id="replay" type="button">Play again</button>
+        </div>
       </div>
     </div>
     <footer>
@@ -394,6 +399,8 @@
     const timer = document.querySelector("#timer");
     const runResult = document.querySelector("#run-result");
     const enable = document.querySelector("#enable");
+    const finishActions = document.querySelector("#finish-actions");
+    const nextLevel = document.querySelector("#next-level");
     const replay = document.querySelector("#replay");
     const calibrate = document.querySelector("#calibrate");
     const reset = document.querySelector("#reset");
@@ -721,6 +728,7 @@
       updateTimer();
       intro.classList.remove("is-finish", "is-record");
       runResult.hidden = true;
+      finishActions.hidden = true;
       falling = null;
       maze.reset();
       intro.hidden = true;
@@ -810,7 +818,12 @@
     });
     replay.addEventListener("click", () => {
       audio.enable();
-      loadLevel(levelIndex + 1 < levels.length ? levelIndex + 1 : 0);
+      start(mode);
+    });
+    nextLevel.addEventListener("click", () => {
+      if (levelIndex + 1 >= levels.length) return;
+      audio.enable();
+      loadLevel(levelIndex + 1);
       start(mode);
     });
     window.addEventListener("keydown", event => {
@@ -834,10 +847,10 @@
       runResult.hidden = false;
       intro.hidden = false;
       enable.hidden = true;
-      replay.hidden = false;
-      replay.textContent = levelIndex + 1 < levels.length ? "Next level" : "Play again";
+      nextLevel.hidden = levelIndex + 1 >= levels.length;
+      finishActions.hidden = false;
       status.textContent = prompt.textContent + " Time " + formatTime(time) + ".";
-      replay.focus();
+      (nextLevel.hidden ? replay : nextLevel).focus();
     }
 
     function simulate(dt) {
