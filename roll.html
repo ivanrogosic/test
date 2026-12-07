@@ -188,7 +188,7 @@
     const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
     function insideSlot(ball, { x, y, width, height, corner }) {
-      // Signed distance to the rounded outline. Allow the ball to overhang the rim.
+      // Signed distance to the rounded outline. Allow the ball to overhang the rim..
       const dx = Math.abs(ball.x - x - width / 2) - (width / 2 - corner);
       const dy = Math.abs(ball.y - y - height / 2) - (height / 2 - corner);
       const distance = Math.hypot(Math.max(dx, 0), Math.max(dy, 0)) + Math.min(Math.max(dx, dy), 0) - corner;
