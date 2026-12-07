@@ -106,7 +106,7 @@
       <div id="run-stats"><span id="timer">0:00.00</span><span id="best">Best —</span></div>
     </header>
     <div id="tray">
-      <canvas id="board" role="img" aria-label="Slate maze with a frosted ceramic ball, coral trap holes and a mint double-ring goal"></canvas>
+      <canvas id="board" role="img" aria-label="Slate maze with a frosted ceramic ball, dark trap holes and a mint double-ring goal"></canvas>
       <div id="intro">
         <p id="prompt">Hold your iPad comfortably, then enable tilt. Guide the ball into the mint-ringed hole.</p>
         <p id="run-result" hidden></p>
@@ -129,7 +129,7 @@
           <svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 1 2.65 6.36M3 5v7h7"/></svg>
         </button>
       </nav>
-      <p id="status" role="status">Coral holes and open edges reset the maze.</p>
+      <p id="status" role="status">Dark holes and open edges reset the maze.</p>
     </footer>
     <dialog id="levels-dialog" aria-labelledby="levels-title">
       <h2 id="levels-title">Levels</h2>
@@ -501,7 +501,7 @@
       Array.from(levelOptions.children).forEach((button, i) => button.setAttribute("aria-current", String(i === index)));
       levelName.textContent = levels.length > 1 ? `${index + 1} · ${name}` : name;
       updateBest(readBest("roll-best-time:" + maze.level.id));
-      canvas.setAttribute("aria-label", name + " maze with a frosted ceramic ball, coral traps and a mint goal");
+      canvas.setAttribute("aria-label", name + " maze with a frosted ceramic ball, dark traps and a mint goal");
       fitBoard();
       falling = null;
     }
@@ -554,6 +554,15 @@
       return { fill, outline };
     }
 
+    function strokeHazard(width, drawStroke) {
+      ctx.save();
+      ctx.strokeStyle = "#596e7b";
+      ctx.lineWidth = width;
+      ctx.setLineDash([6, 6]);
+      drawStroke();
+      ctx.restore();
+    }
+
     function drawHole(hole, isGoal) {
       const { x, y, radius } = hole;
       ctx.beginPath();
@@ -563,15 +572,17 @@
       gradient.addColorStop(1, isGoal ? "#16352f" : "#1d131c");
       ctx.fillStyle = gradient;
       ctx.fill();
-      ctx.strokeStyle = isGoal ? "#78f3c7" : "#ff876f";
-      ctx.lineWidth = isGoal ? 3 : 2;
-      ctx.stroke();
       if (isGoal) {
+        ctx.strokeStyle = "#78f3c7";
+        ctx.lineWidth = 3;
+        ctx.stroke();
         ctx.beginPath();
         ctx.arc(x, y, radius + 7, 0, 2 * Math.PI);
         ctx.strokeStyle = "#78f3c794";
         ctx.lineWidth = 2;
         ctx.stroke();
+      } else {
+        strokeHazard(2, () => ctx.stroke());
       }
     }
 
@@ -632,10 +643,7 @@
         ctx.lineTo(width, y);
       }
       ctx.stroke();
-      ctx.strokeStyle = "#596e7b";
-      ctx.setLineDash([6, 6]);
-      ctx.strokeRect(0, 0, width, height);
-      ctx.setLineDash([]);
+      strokeHazard(1, () => ctx.strokeRect(0, 0, width, height));
 
       ctx.beginPath();
       ctx.arc(start.x, start.y, 22, 0, Math.PI * 2);
@@ -676,9 +684,7 @@
         ctx.roundRect(slot.x, slot.y, slot.width, slot.height, slot.corner);
         ctx.fillStyle = "#100e19";
         ctx.fill();
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = "#ff876f";
-        ctx.stroke();
+        strokeHazard(2, () => ctx.stroke());
       }
       for (const trap of traps) drawHole(trap, false);
       drawHole(goal, true);
