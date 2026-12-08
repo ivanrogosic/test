@@ -180,7 +180,7 @@
         bumpers: [{ x: 328, y: 375, radius: 23 }, { x: 511, y: 189, radius: 25 }],
         walls: [
           [0, 0, 840, 18], [0, 0, 18, 520], [822, 0, 18, 200], [822, 270, 18, 250], [0, 502, 840, 18],
-          [250, 18, 18, 367], [580, 135, 18, 367], [65, 480, 135, 22, 0.86]
+          [250, 18, 18, 367], [580, 135, 18, 367], [65, 502, 135, 18, 0.86]
         ]
       }
     ];
@@ -667,19 +667,15 @@
       ctx.setLineDash([]);
       ctx.fillStyle = "#435b69";
       ctx.fill(wallPaths.fill);
+      ctx.fillStyle = "#6853a2";
+      for (const [x, y, width, height, rebound = wallRebound] of walls) {
+        if (rebound > wallRebound) ctx.fillRect(x, y, width, height);
+      }
       ctx.strokeStyle = "#7794a2";
       ctx.lineWidth = 1.5;
       ctx.lineCap = "square";
       ctx.stroke(wallPaths.outline);
       ctx.lineCap = "butt";
-      for (const [x, y, width, height, rebound = wallRebound] of walls) {
-        if (rebound <= wallRebound) continue;
-        ctx.fillStyle = "#6853a2";
-        ctx.fillRect(x + 1, y + 1, width - 2, height - 2);
-        ctx.fillStyle = "#bdabff";
-        if (width >= height) ctx.fillRect(x + 3, y + height / 2 - 2, width - 6, 4);
-        else ctx.fillRect(x + width / 2 - 2, y + 3, 4, height - 6);
-      }
       for (const bumper of bumpers) {
         ctx.beginPath();
         ctx.arc(bumper.x, bumper.y, bumper.radius, 0, 2 * Math.PI);
