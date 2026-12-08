@@ -143,6 +143,7 @@
       <p id="recenter-note">Use your current angle as level.</p>
       <form method="dialog">
         <button value="cancel" autofocus>Cancel</button>
+        <button id="true-level" value="true-level" hidden>Use true level</button>
         <button id="confirm-recenter" value="recenter">Recenter</button>
       </form>
     </dialog>
@@ -475,6 +476,7 @@
     const replay = document.querySelector("#replay");
     const calibrate = document.querySelector("#calibrate");
     const recenterDialog = document.querySelector("#recenter-dialog");
+    const trueLevelButton = document.querySelector("#true-level");
     const reset = document.querySelector("#reset");
     const sound = document.querySelector("#sound");
     const soundPreference = "tiltball-sound";
@@ -570,6 +572,7 @@
     let rawTilt;
     const neutralKey = "tiltball-neutral-v1";
     const tiltDeadZone = 0.015;
+    const trueLevel = { x: 0, y: 0 };
     let neutral = loadNeutral();
 
     function loadNeutral() {
@@ -578,7 +581,7 @@
         if (Number.isFinite(saved?.x) && Number.isFinite(saved?.y) &&
             Math.hypot(saved.x, saved.y) <= 1.000001) return saved;
       } catch { /* Default to true level when storage is unavailable or invalid. */ }
-      return { x: 0, y: 0 };
+      return trueLevel;
     }
     let screenAngle;
     let sensorTimer;
@@ -961,6 +964,7 @@
 
     calibrate.addEventListener("click", () => {
       recenterDialog.returnValue = "";
+      trueLevelButton.hidden = neutral === trueLevel;
       openPausedDialog(recenterDialog);
     });
     recenterDialog.addEventListener("close", () => {
@@ -969,6 +973,11 @@
         try { localStorage.setItem(neutralKey, JSON.stringify(neutral)); } catch { /* Keep it for this visit. */ }
         maze.ball.vx = maze.ball.vy = 0;
         status.textContent = "Tilt recentered.";
+      } else if (recenterDialog.returnValue === "true-level") {
+        neutral = trueLevel;
+        try { localStorage.removeItem(neutralKey); } catch { /* Reset for this visit. */ }
+        maze.ball.vx = maze.ball.vy = 0;
+        status.textContent = "Using true level.";
       }
       resumeFromDialog();
     });
