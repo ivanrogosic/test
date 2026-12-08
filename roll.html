@@ -58,12 +58,14 @@
     #intro.is-finish #prompt { font-size: clamp(18px, 3vw, 29px); font-weight: 900; color: var(--mint); }
     #intro.is-record #prompt { color: #ffe193; }
     #intro.is-record { border-color: #ffe193; box-shadow: 0 0 32px #ffe1933d, 0 16px 50px #060b10d0; }
-    #levels-dialog {
+    #levels-dialog, #recenter-dialog {
       width: min(300px, calc(100% - 32px)); padding: 20px; border: 1px solid #536e75;
       border-radius: 16px; background: #1c272d; color: var(--text);
     }
-    #levels-dialog::backdrop { background: #080c10b8; }
-    #levels-dialog h2 { margin: 0; font-size: 20px; }
+    #levels-dialog::backdrop, #recenter-dialog::backdrop { background: #080c10b8; }
+    #levels-dialog h2, #recenter-dialog h2 { margin: 0; font-size: 20px; }
+    #recenter-dialog p { margin: 8px 0 16px; }
+    #recenter-dialog form { display: flex; flex-wrap: wrap; gap: 8px; }
     #level-options { display: grid; gap: 8px; margin: 12px 0; }
     #level-options button { text-align: left; }
     #level-options [aria-current="true"] { border-color: var(--mint); color: var(--mint); }
@@ -87,7 +89,7 @@
     button:not(:disabled):active { filter: brightness(1.2); }
     #finish-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
     #finish-actions[hidden] { display: none; }
-    #enable, #next-level, #next-level[hidden] + #replay { background: var(--mint); color: #101c20; border-color: var(--mint); font-weight: 850; }
+    #enable, #next-level, #next-level[hidden] + #replay, #confirm-recenter { background: var(--mint); color: #101c20; border-color: var(--mint); font-weight: 850; }
     button:disabled { opacity: .55; cursor: default; }
     button:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
     #status { flex-basis: 100%; margin: 0; color: var(--muted); }
@@ -108,7 +110,7 @@
     <div id="tray">
       <canvas id="board" role="img" aria-label="Slate maze with a frosted ceramic ball, dark trap holes and a mint double-ring goal"></canvas>
       <div id="intro">
-        <p id="prompt">Hold your iPad comfortably, then enable tilt. Guide the ball into the mint-ringed hole.</p>
+        <p id="prompt">Enable tilt, then guide the ball into the mint-ringed hole.</p>
         <p id="run-result" hidden></p>
         <button id="enable">Enable tilt</button>
         <div id="finish-actions" hidden>
@@ -122,7 +124,7 @@
         <svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path class="sound-waves" d="M15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/><path class="mute-mark" d="m16 10 5 5m0-5-5 5"/></svg>
       </button>
       <nav aria-label="Game controls">
-        <button id="calibrate" class="icon-button" type="button" aria-label="Recenter tilt" title="Recenter tilt" disabled>
+        <button id="calibrate" class="icon-button" type="button" aria-label="Recenter tilt" title="Recenter tilt" aria-haspopup="dialog" aria-controls="recenter-dialog" disabled>
           <svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
         </button>
         <button id="reset" class="icon-button" type="button" aria-label="Restart" title="Restart" disabled>
@@ -135,6 +137,14 @@
       <h2 id="levels-title">Levels</h2>
       <div id="level-options"></div>
       <form method="dialog"><button autofocus>Close</button></form>
+    </dialog>
+    <dialog id="recenter-dialog" aria-labelledby="recenter-title" aria-describedby="recenter-note">
+      <h2 id="recenter-title">Recenter tilt?</h2>
+      <p id="recenter-note">Use your current angle as level.</p>
+      <form method="dialog">
+        <button value="cancel" autofocus>Cancel</button>
+        <button id="confirm-recenter" value="recenter">Recenter</button>
+      </form>
     </dialog>
   </main>
   <script>
@@ -464,6 +474,7 @@
     const nextLevel = document.querySelector("#next-level");
     const replay = document.querySelector("#replay");
     const calibrate = document.querySelector("#calibrate");
+    const recenterDialog = document.querySelector("#recenter-dialog");
     const reset = document.querySelector("#reset");
     const sound = document.querySelector("#sound");
     const soundPreference = "tiltball-sound";
@@ -488,18 +499,24 @@
     let attemptEnded = null;
     let pausedAt = null;
 
-    levelButton.addEventListener("click", () => {
-      levelsDialog.showModal();
-      levelOptions.children[levelIndex].focus();
+    function openPausedDialog(dialog) {
+      dialog.showModal();
       pausedAt = performance.now();
       keys.clear();
-    });
-    levelsDialog.addEventListener("close", () => {
-      if (attemptStarted !== null && attemptEnded === null) {
+    }
+
+    function resumeFromDialog() {
+      if (pausedAt !== null && attemptStarted !== null && attemptEnded === null) {
         attemptStarted += performance.now() - Math.max(pausedAt, attemptStarted);
       }
       pausedAt = null;
+    }
+
+    levelButton.addEventListener("click", () => {
+      openPausedDialog(levelsDialog);
+      levelOptions.children[levelIndex].focus();
     });
+    levelsDialog.addEventListener("close", resumeFromDialog);
 
     function formatTime(centiseconds) {
       const minutes = Math.floor(centiseconds / 6000);
@@ -551,7 +568,18 @@
     let mode = "idle";
     let falling;
     let rawTilt;
-    let neutral;
+    const neutralKey = "tiltball-neutral-v1";
+    const tiltDeadZone = 0.015;
+    let neutral = loadNeutral();
+
+    function loadNeutral() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(neutralKey));
+        if (Number.isFinite(saved?.x) && Number.isFinite(saved?.y) &&
+            Math.hypot(saved.x, saved.y) <= 1.000001) return saved;
+      } catch { /* Default to true level when storage is unavailable or invalid. */ }
+      return { x: 0, y: 0 };
+    }
     let screenAngle;
     let sensorTimer;
 
@@ -873,13 +901,11 @@
       rawTilt = { x: Math.cos(beta) * Math.sin(gamma), y: Math.sin(beta) };
       if (angle !== screenAngle) {
         screenAngle = angle;
-        neutral = rawTilt;
         if (mode === "tilt") maze.ball.vx = maze.ball.vy = 0;
       }
       if (mode === "waiting") {
         clearTimeout(sensorTimer);
         enable.disabled = false;
-        neutral = rawTilt;
         start("tilt");
       }
     }
@@ -894,9 +920,11 @@
       const angle = screenAngle * Math.PI / 180;
       const dx = rawTilt.x - neutral.x;
       const dy = rawTilt.y - neutral.y;
+      const magnitude = Math.hypot(dx, dy);
+      const scale = magnitude <= tiltDeadZone ? 0 : (magnitude - tiltDeadZone) / magnitude;
       return {
-        x: clamp(dx * Math.cos(angle) + dy * Math.sin(angle), -0.85, 0.85),
-        y: clamp(-dx * Math.sin(angle) + dy * Math.cos(angle), -0.85, 0.85)
+        x: clamp((dx * Math.cos(angle) + dy * Math.sin(angle)) * scale, -0.85, 0.85),
+        y: clamp((-dx * Math.sin(angle) + dy * Math.cos(angle)) * scale, -0.85, 0.85)
       };
     }
 
@@ -921,7 +949,7 @@
           motionUnavailable("Motion access was denied. Allow it in Safari or use the arrow keys.");
           return;
         }
-        prompt.textContent = "Hold your iPad in your starting position…";
+        prompt.textContent = "Waiting for motion…";
         window.addEventListener("deviceorientation", readOrientation);
         sensorTimer = setTimeout(() => {
           motionUnavailable("No motion signal received. Try enabling tilt again or use the arrow keys.");
@@ -932,9 +960,17 @@
     });
 
     calibrate.addEventListener("click", () => {
-      neutral = rawTilt;
-      maze.ball.vx = maze.ball.vy = 0;
-      status.textContent = "Tilt recentered.";
+      recenterDialog.returnValue = "";
+      openPausedDialog(recenterDialog);
+    });
+    recenterDialog.addEventListener("close", () => {
+      if (recenterDialog.returnValue === "recenter" && rawTilt) {
+        neutral = rawTilt;
+        try { localStorage.setItem(neutralKey, JSON.stringify(neutral)); } catch { /* Keep it for this visit. */ }
+        maze.ball.vx = maze.ball.vy = 0;
+        status.textContent = "Tilt recentered.";
+      }
+      resumeFromDialog();
     });
     reset.addEventListener("click", () => {
       audio.enable();
