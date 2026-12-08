@@ -191,7 +191,7 @@
     const rollingAcceleration = 850;
     const rollingResistance = 18;
     const wallRebound = 0.22;
-    const springGlowDuration = 0.2;
+    const impactGlowDuration = 0.2;
     const bumperRebound = 0.92;
     const fallInset = radius * 0.45;
     const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -278,6 +278,7 @@
           ball.vx -= (1 + bumperRebound) * approach * nx;
           ball.vy -= (1 + bumperRebound) * approach * ny;
           this.recordImpact(-approach, "bumper");
+          if (-approach >= 35) this.bumperHit = bumper;
         }
       }
 
@@ -285,6 +286,7 @@
         this.impact = 0;
         this.impactKind = "wall";
         this.springHit = null;
+        this.bumperHit = null;
         const ball = this.ball;
         ball.vx += tilt.x * rollingAcceleration * dt;
         ball.vy += tilt.y * rollingAcceleration * dt;
@@ -494,7 +496,7 @@
     }
     let maze;
     let wallPaths;
-    let springGlow = null;
+    const impactGlows = new Map();
     let mode = "idle";
     let falling;
     let rawTilt;
@@ -506,7 +508,7 @@
       levelIndex = index;
       maze = new Maze(levels[index]);
       wallPaths = buildWallPaths(maze.level.walls);
-      springGlow = null;
+      impactGlows.clear();
       const { name } = maze.level;
       Array.from(levelOptions.children).forEach((button, i) => button.setAttribute("aria-current", String(i === index)));
       levelName.textContent = levels.length > 1 ? `${index + 1} · ${name}` : name;
@@ -636,6 +638,20 @@
       ctx.restore();
     }
 
+    function drawImpactGlow(obstacle, fill, halo, scale, shape) {
+      const remaining = impactGlows.get(obstacle);
+      if (remaining === undefined) return;
+      ctx.save();
+      ctx.globalAlpha = 0.85 * remaining / impactGlowDuration;
+      ctx.fillStyle = fill;
+      if (!reducedMotion.matches) {
+        ctx.shadowColor = halo;
+        ctx.shadowBlur = 16 * scale;
+      }
+      shape();
+      ctx.restore();
+    }
+
     function draw() {
       const { width, height, start, goal, traps, walls, slots = [], bumpers = [] } = maze.level;
       const sx = canvas.width / ((portrait.matches ? height : width) + 2 * margin);
@@ -674,21 +690,13 @@
       ctx.setLineDash([]);
       ctx.fillStyle = "#435b69";
       ctx.fill(wallPaths.fill);
-      ctx.fillStyle = "#aa91e8";
-      for (const [x, y, width, height, rebound = wallRebound] of walls) {
-        if (rebound > wallRebound) ctx.fillRect(x, y, width, height);
-      }
-      if (springGlow) {
-        const [x, y, width, height] = springGlow.wall;
-        ctx.save();
-        ctx.globalAlpha = 0.85 * springGlow.remaining / springGlowDuration;
-        ctx.fillStyle = "#e3d5ff";
-        if (!reducedMotion.matches) {
-          ctx.shadowColor = "#c39bff";
-          ctx.shadowBlur = 16 * Math.max(sx, sy);
-        }
+      for (const wall of walls) {
+        const [x, y, width, height, rebound = wallRebound] = wall;
+        if (rebound <= wallRebound) continue;
+        ctx.fillStyle = "#aa91e8";
         ctx.fillRect(x, y, width, height);
-        ctx.restore();
+        drawImpactGlow(wall, "#e3d5ff", "#c39bff", Math.max(sx, sy),
+          () => ctx.fillRect(x, y, width, height));
       }
       ctx.strokeStyle = "#7794a2";
       ctx.lineWidth = 1.5;
@@ -703,6 +711,7 @@
         ctx.lineWidth = 4;
         ctx.strokeStyle = "#ffc979";
         ctx.stroke();
+        drawImpactGlow(bumper, "#ffdda0", "#ffae50", Math.max(sx, sy), () => ctx.fill());
         ctx.beginPath();
         ctx.arc(bumper.x, bumper.y, bumper.radius * 0.48, 0, 2 * Math.PI);
         ctx.fillStyle = "#ffc979";
@@ -766,7 +775,7 @@
       finishActions.hidden = true;
       falling = null;
       maze.reset();
-      springGlow = null;
+      impactGlows.clear();
       intro.hidden = true;
       reset.disabled = false;
       calibrate.disabled = mode !== "tilt";
@@ -890,9 +899,9 @@
     }
 
     function simulate(dt) {
-      if (springGlow) {
-        springGlow.remaining -= dt;
-        if (springGlow.remaining <= 0) springGlow = null;
+      for (const [obstacle, remaining] of impactGlows) {
+        if (remaining > dt) impactGlows.set(obstacle, remaining - dt);
+        else impactGlows.delete(obstacle);
       }
       if (falling) {
         falling.elapsed += dt;
@@ -915,7 +924,8 @@
       // The canvas turns clockwise in portrait. Apply its inverse to screen input.
       const boardTilt = portrait.matches ? { x: tilt.y, y: -tilt.x } : tilt;
       const result = maze.advance(boardTilt, dt);
-      if (maze.springHit) springGlow = { wall: maze.springHit, remaining: springGlowDuration };
+      if (maze.springHit) impactGlows.set(maze.springHit, impactGlowDuration);
+      if (maze.bumperHit) impactGlows.set(maze.bumperHit, impactGlowDuration);
       if (result) {
         attemptEnded = performance.now();
         const score = result.goal ? scoreRun(elapsedTime()) : null;
