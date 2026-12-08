@@ -766,20 +766,37 @@
       ctx.stroke(wallPaths.outline);
       ctx.lineCap = "butt";
       for (const bumper of bumpers) {
+        const { x, y, radius } = bumper;
         const powered = bumper.kick > 0;
         const rim = powered ? "#58c7ff" : "#ffc979";
+        const hit = powered ? (impactGlows.get(bumper) ?? 0) / impactGlowDuration : 0;
+        const animate = powered && !reducedMotion.matches;
+        const drawnRadius = radius + (animate ? 4 * hit * hit : 0);
+
         ctx.beginPath();
-        ctx.arc(bumper.x, bumper.y, bumper.radius, 0, 2 * Math.PI);
+        ctx.arc(x, y, drawnRadius, 0, 2 * Math.PI);
         ctx.fillStyle = powered ? "#163550" : "#4c3527";
         ctx.fill();
+        if (powered) {
+          const breath = animate ? (1 - Math.cos(performance.now() * 2 * Math.PI / 1700)) / 2 : 0.5;
+          const glow = ctx.createRadialGradient(x, y, 0, x, y, drawnRadius);
+          glow.addColorStop(0, "#82e5ff");
+          glow.addColorStop(0.55, "#309fffad");
+          glow.addColorStop(1, "#309fff00");
+          ctx.save();
+          ctx.globalAlpha = 0.38 + 0.30 * breath;
+          ctx.fillStyle = glow;
+          ctx.fill();
+          ctx.restore();
+        }
         ctx.lineWidth = 4;
         ctx.strokeStyle = rim;
         ctx.stroke();
         drawImpactGlow(bumper, powered ? "#b9f1ff" : "#ffdda0",
           powered ? "#44bfff" : "#ffae50", Math.max(sx, sy), () => ctx.fill());
         ctx.beginPath();
-        ctx.arc(bumper.x, bumper.y, bumper.radius * 0.48, 0, 2 * Math.PI);
-        ctx.fillStyle = rim;
+        ctx.arc(x, y, radius * 0.48, 0, 2 * Math.PI);
+        ctx.fillStyle = powered ? "#a3eaff" : rim;
         ctx.fill();
         if (powered) drawBumperSparks(bumper);
       }
