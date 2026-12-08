@@ -180,7 +180,7 @@
         bumpers: [
           { x: 328, y: 375, radius: 23 },
           { x: 511, y: 189, radius: 25 },
-          { x: 776, y: 142, radius: 23, kick: 135 }
+          { x: 768, y: 142, radius: 23, kick: 135 }
         ],
         walls: [
           [0, 0, 840, 18], [0, 0, 18, 520], [822, 0, 18, 200], [822, 270, 18, 250], [0, 502, 840, 18],
@@ -275,13 +275,24 @@
         if (distance >= separation || distance === 0) return;
         const nx = dx / distance;
         const ny = dy / distance;
-        ball.x = bumper.x + nx * separation;
-        ball.y = bumper.y + ny * separation;
+        const correctedX = bumper.x + nx * separation;
+        const correctedY = bumper.y + ny * separation;
+        // A bumper may push toward a wall. Keep the last wall-safe position
+        // when there isn't room for the full correction.
+        const blocked = this.level.walls.some(([x, y, width, height]) => {
+          const wallDx = correctedX - clamp(correctedX, x, x + width);
+          const wallDy = correctedY - clamp(correctedY, y, y + height);
+          return wallDx * wallDx + wallDy * wallDy < radius * radius - 1e-8;
+        });
+        if (!blocked) {
+          ball.x = correctedX;
+          ball.y = correctedY;
+        }
         const approach = ball.vx * nx + ball.vy * ny;
         if (approach < 0) {
           const impact = -approach;
           // Require a deliberate hit so resting against a bumper doesn't launch the ball repeatedly.
-          const poweredHit = bumper.kick > 0 && impact >= 18;
+          const poweredHit = bumper.kick > 0 && impact >= 18 && !blocked;
           const impulse = (1 + bumperRebound) * impact + (poweredHit ? bumper.kick : 0);
           ball.vx += impulse * nx;
           ball.vy += impulse * ny;
