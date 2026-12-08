@@ -177,7 +177,11 @@
           { x: 268, y: 268, width: 122, height: 70, corner: 10 },
           { x: 455, y: 268, width: 125, height: 70, corner: 10 }
         ],
-        bumpers: [{ x: 328, y: 375, radius: 23 }, { x: 511, y: 189, radius: 25 }],
+        bumpers: [
+          { x: 328, y: 375, radius: 23 },
+          { x: 511, y: 189, radius: 25 },
+          { x: 776, y: 142, radius: 23, kick: 135 }
+        ],
         walls: [
           [0, 0, 840, 18], [0, 0, 18, 520], [822, 0, 18, 200], [822, 270, 18, 250], [0, 502, 840, 18],
           [250, 18, 18, 367], [580, 135, 18, 367], [65, 502, 135, 18, 0.86]
@@ -275,10 +279,14 @@
         ball.y = bumper.y + ny * separation;
         const approach = ball.vx * nx + ball.vy * ny;
         if (approach < 0) {
-          ball.vx -= (1 + bumperRebound) * approach * nx;
-          ball.vy -= (1 + bumperRebound) * approach * ny;
-          this.recordImpact(-approach, "bumper");
-          if (-approach >= 35) this.bumperHit = bumper;
+          const impact = -approach;
+          // Require a deliberate hit so resting against a bumper doesn't launch the ball repeatedly.
+          const poweredHit = bumper.kick > 0 && impact >= 18;
+          const impulse = (1 + bumperRebound) * impact + (poweredHit ? bumper.kick : 0);
+          ball.vx += impulse * nx;
+          ball.vy += impulse * ny;
+          this.recordImpact(impact, poweredHit ? "powered-bumper" : "bumper");
+          if (poweredHit || impact >= 35) this.bumperHit = bumper;
         }
       }
 
@@ -394,13 +402,16 @@
       }
 
       hit(speed, kind) {
-        if (this.muted || this.context?.state !== "running" || speed < 35) return;
+        if (this.muted || this.context?.state !== "running" || speed < (kind === "powered-bumper" ? 18 : 35)) return;
         const now = this.context.currentTime;
         if (now - this.lastImpact < 0.075) return;
         this.lastImpact = now;
         const strength = clamp(speed / 650, 0, 1);
         const volume = 0.045 + strength * 0.11;
-        if (kind === "bumper") this.tone(460, 875 + strength * 190, 0.12, volume, 0, "triangle");
+        if (kind === "powered-bumper") {
+          this.tone(480, 1280 + strength * 260, 0.12, volume, 0, "triangle");
+          this.tone(1320, 760, 0.075, volume * 0.55, 0.025);
+        } else if (kind === "bumper") this.tone(460, 875 + strength * 190, 0.12, volume, 0, "triangle");
         else if (kind === "spring") this.tone(280, 540 + strength * 180, 0.1, volume, 0, "triangle");
         else this.softArcadeClick(strength);
       }
@@ -681,6 +692,28 @@
       ctx.restore();
     }
 
+    function drawBumperSparks(bumper) {
+      const remaining = impactGlows.get(bumper);
+      if (remaining === undefined || reducedMotion.matches) return;
+      const life = remaining / impactGlowDuration;
+      ctx.save();
+      ctx.translate(bumper.x, bumper.y);
+      ctx.strokeStyle = "#b9f1ff";
+      ctx.globalAlpha = life;
+      ctx.lineWidth = 2;
+      ctx.lineJoin = "round";
+      for (let i = 0; i < 6; i++) {
+        const reach = 9 + (i % 3) * 4 + (1 - life) * 6;
+        ctx.rotate(Math.PI / 3);
+        ctx.beginPath();
+        ctx.moveTo(bumper.radius + 3, 0);
+        ctx.lineTo(bumper.radius + reach * 0.55, i % 2 ? 4 : -4);
+        ctx.lineTo(bumper.radius + reach, 0);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
     function draw() {
       const { width, height, start, goal, traps, walls, slots = [], bumpers = [] } = maze.level;
       const sx = canvas.width / ((portrait.matches ? height : width) + 2 * margin);
@@ -733,18 +766,22 @@
       ctx.stroke(wallPaths.outline);
       ctx.lineCap = "butt";
       for (const bumper of bumpers) {
+        const powered = bumper.kick > 0;
+        const rim = powered ? "#58c7ff" : "#ffc979";
         ctx.beginPath();
         ctx.arc(bumper.x, bumper.y, bumper.radius, 0, 2 * Math.PI);
-        ctx.fillStyle = "#4c3527";
+        ctx.fillStyle = powered ? "#163550" : "#4c3527";
         ctx.fill();
         ctx.lineWidth = 4;
-        ctx.strokeStyle = "#ffc979";
+        ctx.strokeStyle = rim;
         ctx.stroke();
-        drawImpactGlow(bumper, "#ffdda0", "#ffae50", Math.max(sx, sy), () => ctx.fill());
+        drawImpactGlow(bumper, powered ? "#b9f1ff" : "#ffdda0",
+          powered ? "#44bfff" : "#ffae50", Math.max(sx, sy), () => ctx.fill());
         ctx.beginPath();
         ctx.arc(bumper.x, bumper.y, bumper.radius * 0.48, 0, 2 * Math.PI);
-        ctx.fillStyle = "#ffc979";
+        ctx.fillStyle = rim;
         ctx.fill();
+        if (powered) drawBumperSparks(bumper);
       }
       for (const slot of slots) {
         ctx.beginPath();
