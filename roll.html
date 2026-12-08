@@ -191,6 +191,7 @@
     const rollingAcceleration = 850;
     const rollingResistance = 18;
     const wallRebound = 0.22;
+    const springGlowDuration = 0.2;
     const bumperRebound = 0.92;
     const fallInset = radius * 0.45;
     const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -224,10 +225,12 @@
         ball[axis] = target;
         let resolved = target;
         let rebound = wallRebound;
+        let contactWall;
 
         // Test the same attempted move against every wall. At a join, keep the
         // first contact along that move and apply the bounce only once.
-        for (const [x, y, width, height, factor = wallRebound] of this.level.walls) {
+        for (const wall of this.level.walls) {
+          const [x, y, width, height, factor = wallRebound] = wall;
           const dx = ball.x - clamp(ball.x, x, x + width);
           const dy = ball.y - clamp(ball.y, y, y + height);
           if (dx * dx + dy * dy >= radius * radius) continue;
@@ -236,17 +239,18 @@
           const near = horizontal ? x : y;
           const far = horizontal ? x + width : y + height;
           const contact = forward ? near - reach : far + reach;
-          if (forward ? contact < resolved : contact > resolved) {
+          const firstContact = forward ? contact < resolved : contact > resolved;
+          if (firstContact || (contact === resolved && factor > rebound)) {
             resolved = contact;
             rebound = factor;
-          } else if (contact === resolved) {
-            rebound = Math.max(rebound, factor);
+            contactWall = wall;
           }
         }
 
         if (resolved !== target) {
           ball[axis] = resolved;
           this.recordImpact(Math.abs(speed), rebound > wallRebound ? "spring" : "wall");
+          if (rebound > wallRebound && Math.abs(speed) >= 35) this.springHit = contactWall;
           ball[velocity] = -speed * rebound;
         }
       }
@@ -280,6 +284,7 @@
       advance(tilt, dt) {
         this.impact = 0;
         this.impactKind = "wall";
+        this.springHit = null;
         const ball = this.ball;
         ball.vx += tilt.x * rollingAcceleration * dt;
         ball.vy += tilt.y * rollingAcceleration * dt;
@@ -489,6 +494,7 @@
     }
     let maze;
     let wallPaths;
+    let springGlow = null;
     let mode = "idle";
     let falling;
     let rawTilt;
@@ -500,6 +506,7 @@
       levelIndex = index;
       maze = new Maze(levels[index]);
       wallPaths = buildWallPaths(maze.level.walls);
+      springGlow = null;
       const { name } = maze.level;
       Array.from(levelOptions.children).forEach((button, i) => button.setAttribute("aria-current", String(i === index)));
       levelName.textContent = levels.length > 1 ? `${index + 1} · ${name}` : name;
@@ -667,9 +674,21 @@
       ctx.setLineDash([]);
       ctx.fillStyle = "#435b69";
       ctx.fill(wallPaths.fill);
-      ctx.fillStyle = "#6853a2";
+      ctx.fillStyle = "#aa91e8";
       for (const [x, y, width, height, rebound = wallRebound] of walls) {
         if (rebound > wallRebound) ctx.fillRect(x, y, width, height);
+      }
+      if (springGlow) {
+        const [x, y, width, height] = springGlow.wall;
+        ctx.save();
+        ctx.globalAlpha = 0.85 * springGlow.remaining / springGlowDuration;
+        ctx.fillStyle = "#e3d5ff";
+        if (!reducedMotion.matches) {
+          ctx.shadowColor = "#c39bff";
+          ctx.shadowBlur = 16 * Math.max(sx, sy);
+        }
+        ctx.fillRect(x, y, width, height);
+        ctx.restore();
       }
       ctx.strokeStyle = "#7794a2";
       ctx.lineWidth = 1.5;
@@ -747,6 +766,7 @@
       finishActions.hidden = true;
       falling = null;
       maze.reset();
+      springGlow = null;
       intro.hidden = true;
       reset.disabled = false;
       calibrate.disabled = mode !== "tilt";
@@ -870,6 +890,10 @@
     }
 
     function simulate(dt) {
+      if (springGlow) {
+        springGlow.remaining -= dt;
+        if (springGlow.remaining <= 0) springGlow = null;
+      }
       if (falling) {
         falling.elapsed += dt;
         if (falling.elapsed < (falling.goal ? 0.8 : 0.4)) return;
@@ -891,6 +915,7 @@
       // The canvas turns clockwise in portrait. Apply its inverse to screen input.
       const boardTilt = portrait.matches ? { x: tilt.y, y: -tilt.x } : tilt;
       const result = maze.advance(boardTilt, dt);
+      if (maze.springHit) springGlow = { wall: maze.springHit, remaining: springGlowDuration };
       if (result) {
         attemptEnded = performance.now();
         const score = result.goal ? scoreRun(elapsedTime()) : null;
