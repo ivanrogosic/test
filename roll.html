@@ -692,28 +692,6 @@
       ctx.restore();
     }
 
-    function drawBumperSparks(bumper) {
-      const remaining = impactGlows.get(bumper);
-      if (remaining === undefined || reducedMotion.matches) return;
-      const life = remaining / impactGlowDuration;
-      ctx.save();
-      ctx.translate(bumper.x, bumper.y);
-      ctx.strokeStyle = "#b9f1ff";
-      ctx.globalAlpha = life;
-      ctx.lineWidth = 2;
-      ctx.lineJoin = "round";
-      for (let i = 0; i < 6; i++) {
-        const reach = 9 + (i % 3) * 4 + (1 - life) * 6;
-        ctx.rotate(Math.PI / 3);
-        ctx.beginPath();
-        ctx.moveTo(bumper.radius + 3, 0);
-        ctx.lineTo(bumper.radius + reach * 0.55, i % 2 ? 4 : -4);
-        ctx.lineTo(bumper.radius + reach, 0);
-        ctx.stroke();
-      }
-      ctx.restore();
-    }
-
     function draw() {
       const { width, height, start, goal, traps, walls, slots = [], bumpers = [] } = maze.level;
       const sx = canvas.width / ((portrait.matches ? height : width) + 2 * margin);
@@ -772,19 +750,20 @@
         const hit = powered ? (impactGlows.get(bumper) ?? 0) / impactGlowDuration : 0;
         const animate = powered && !reducedMotion.matches;
         const drawnRadius = radius + (animate ? 4 * hit * hit : 0);
+        const breath = animate ? (1 - Math.cos(performance.now() * 2 * Math.PI / 1400)) / 2 : 0.5;
 
         ctx.beginPath();
         ctx.arc(x, y, drawnRadius, 0, 2 * Math.PI);
         ctx.fillStyle = powered ? "#163550" : "#4c3527";
         ctx.fill();
         if (powered) {
-          const breath = animate ? (1 - Math.cos(performance.now() * 2 * Math.PI / 1700)) / 2 : 0.5;
-          const glow = ctx.createRadialGradient(x, y, 0, x, y, drawnRadius);
+          const glowRadius = drawnRadius * (0.50 + 0.50 * breath);
+          const glow = ctx.createRadialGradient(x, y, 0, x, y, glowRadius);
           glow.addColorStop(0, "#82e5ff");
           glow.addColorStop(0.55, "#309fffad");
           glow.addColorStop(1, "#309fff00");
           ctx.save();
-          ctx.globalAlpha = 0.38 + 0.30 * breath;
+          ctx.globalAlpha = 0.18 + 0.74 * breath;
           ctx.fillStyle = glow;
           ctx.fill();
           ctx.restore();
@@ -795,10 +774,16 @@
         drawImpactGlow(bumper, powered ? "#b9f1ff" : "#ffdda0",
           powered ? "#44bfff" : "#ffae50", Math.max(sx, sy), () => ctx.fill());
         ctx.beginPath();
-        ctx.arc(x, y, radius * 0.48, 0, 2 * Math.PI);
+        ctx.arc(x, y, radius * (powered ? 0.25 + 0.19 * breath : 0.48), 0, 2 * Math.PI);
         ctx.fillStyle = powered ? "#a3eaff" : rim;
-        ctx.fill();
-        if (powered) drawBumperSparks(bumper);
+        if (powered) {
+          ctx.save();
+          ctx.globalAlpha = Math.max(0.35 + 0.65 * breath, hit);
+          ctx.fill();
+          ctx.restore();
+        } else {
+          ctx.fill();
+        }
       }
       for (const slot of slots) {
         ctx.beginPath();
