@@ -1,11 +1,37 @@
+const tutorialGoalRadius = 36;
+const standardGoalRadius = 24;
+const tutorialRim = [
+  [0, 0, 840, 18], [0, 502, 840, 18], [0, 18, 18, 484], [822, 18, 18, 484]
+];
+
 export const levels = [
+  {
+    id: "first-tilt",
+    name: "First Tilt",
+    width: 840,
+    height: 520,
+    start: { x: 220, y: 260 },
+    goal: { x: 610, y: 260, radius: tutorialGoalRadius },
+    traps: [],
+    walls: tutorialRim
+  },
+  {
+    id: "round-the-bend",
+    name: "Round the Bend",
+    width: 840,
+    height: 520,
+    start: { x: 200, y: 354 },
+    goal: { x: 649, y: 347, radius: tutorialGoalRadius },
+    traps: [],
+    walls: [...tutorialRim, [410, 268, 20, 234]]
+  },
   {
     id: "first-roll",
     name: "First Roll",
     width: 840,
     height: 520,
     start: { x: 104, y: 122 },
-    goal: { x: 741, y: 401, radius: 25 },
+    goal: { x: 741, y: 401, radius: standardGoalRadius },
     traps: [
       { x: 121, y: 281, radius: 25 },
       { x: 365, y: 437, radius: 26 },
@@ -24,7 +50,7 @@ export const levels = [
     width: 840,
     height: 520,
     start: { x: 115, y: 105 },
-    goal: { x: 713, y: 420, radius: 24 },
+    goal: { x: 713, y: 420, radius: standardGoalRadius },
     traps: [
       { x: 180, y: 250, radius: 25 },
       { x: 775, y: 320, radius: 25 }
