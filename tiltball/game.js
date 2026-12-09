@@ -41,6 +41,9 @@ sound.addEventListener("click", () => {
 const arrows = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"]);
 const keys = new Set();
 const bestTimes = new Map();
+const lastLevelKey = "tiltball-last-level";
+const unlockedLevelKey = "tiltball-unlocked-level";
+let unlockedIndex = 0;
 let levelIndex = 0;
 let spawnRemaining = 0;
 let attemptStarted = null;
@@ -133,13 +136,56 @@ function loadNeutral() {
 let screenAngle;
 let sensorTimer;
 
+function savedLevelIndex(key) {
+  try {
+    const id = localStorage.getItem(key);
+    return levels.findIndex(level => level.id === id);
+  } catch {
+    return -1;
+  }
+}
+
+function rememberLevel(key, index) {
+  try { localStorage.setItem(key, levels[index].id); } catch { /* Keep progress for this visit. */ }
+}
+
+function restoreProgress() {
+  unlockedIndex = Math.max(0, savedLevelIndex(unlockedLevelKey));
+  levels.forEach(({ id }, index) => {
+    if (readBest("roll-best-time:" + id) !== undefined) {
+      unlockedIndex = Math.max(unlockedIndex, Math.min(index + 1, levels.length - 1));
+    }
+  });
+  rememberLevel(unlockedLevelKey, unlockedIndex);
+  const lastIndex = savedLevelIndex(lastLevelKey);
+  return lastIndex >= 0 && lastIndex <= unlockedIndex ? lastIndex : unlockedIndex;
+}
+
+function updateLevelOptions() {
+  Array.from(levelOptions.children).forEach((button, index) => {
+    const locked = index > unlockedIndex;
+    const { name } = levels[index];
+    button.disabled = locked;
+    button.textContent = locked ? `🔒 ${name} · Complete ${levels[index - 1].name} to unlock` : name;
+    button.setAttribute("aria-current", String(index === levelIndex));
+  });
+}
+
+function unlockNextLevel() {
+  const nextIndex = levelIndex + 1;
+  if (nextIndex <= unlockedIndex || nextIndex >= levels.length) return;
+  unlockedIndex = Math.max(nextIndex, savedLevelIndex(unlockedLevelKey));
+  rememberLevel(unlockedLevelKey, unlockedIndex);
+  updateLevelOptions();
+}
+
 function loadLevel(index) {
   levelIndex = index;
   maze = new Maze(levels[index]);
   wallPaths = buildWallPaths(maze.level.walls);
   impactGlows.clear();
   const { name } = maze.level;
-  Array.from(levelOptions.children).forEach((button, i) => button.setAttribute("aria-current", String(i === index)));
+  updateLevelOptions();
   levelName.textContent = levels.length > 1 ? `${index + 1} · ${name}` : name;
   updateBest(readBest("roll-best-time:" + maze.level.id));
   canvas.setAttribute("aria-label", name + " maze with a frosted ceramic ball, dark traps and a mint goal");
@@ -166,6 +212,7 @@ function resize() {
 
 function start(modeName) {
   mode = modeName;
+  rememberLevel(lastLevelKey, levelIndex);
   spawnRemaining = spawnDuration;
   attemptStarted = null;
   attemptEnded = null;
@@ -280,7 +327,7 @@ replay.addEventListener("click", () => {
   start(mode);
 });
 nextLevel.addEventListener("click", () => {
-  if (levelIndex + 1 >= levels.length) return;
+  if (levelIndex + 1 > unlockedIndex) return;
   audio.enable();
   loadLevel(levelIndex + 1);
   start(mode);
@@ -344,7 +391,10 @@ function simulate(dt) {
     attemptEnded = performance.now();
     const score = result.goal ? scoreRun(elapsedTime()) : null;
     falling = { ...result, elapsed: 0, score };
-    if (result.goal) reset.disabled = true;
+    if (result.goal) {
+      reset.disabled = true;
+      unlockNextLevel();
+    }
     audio.finish({ ...result, record: score?.record });
   } else {
     audio.hit(maze.impact, maze.impactKind);
@@ -366,11 +416,11 @@ function frame(time) {
   requestAnimationFrame(frame);
 }
 
-levels.forEach(({ name }, index) => {
+levels.forEach((_, index) => {
   const button = document.createElement("button");
   button.type = "button";
-  button.textContent = name;
   button.addEventListener("click", () => {
+    if (index > unlockedIndex) return;
     if (index !== levelIndex) {
       loadLevel(index);
       if (mode === "tilt" || mode === "keyboard") start(mode);
@@ -379,7 +429,7 @@ levels.forEach(({ name }, index) => {
   });
   levelOptions.append(button);
 });
-loadLevel(0);
+loadLevel(restoreProgress());
 portrait.addEventListener("change", fitBoard);
 new ResizeObserver(resize).observe(canvas);
 requestAnimationFrame(frame);
