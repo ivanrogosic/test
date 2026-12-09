@@ -18,27 +18,19 @@
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      min-height: 100vh;
-      min-height: 100dvh;
-      display: grid;
-      place-items: center;
-      padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right))
-        max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+      height: 100vh;
+      height: 100dvh;
+      padding: max(6px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right))
+        max(4px, env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-left));
       background: radial-gradient(ellipse at 50% 4%, #202930, #13191f 52%, var(--background) 85%);
       color: var(--text);
       font: 16px system-ui, sans-serif;
     }
-    main {
-      width: min(100%, 980px);
-      width: min(100%, 980px, max(340px, calc((100dvh - 170px) * var(--board-ratio, 1.57))));
-    }
-    @media (orientation: portrait) {
-      main { width: min(100%, 740px, max(260px, calc((100dvh - 200px) * var(--board-ratio, .636)))); }
-    }
-    header, footer, nav { display: flex; align-items: center; gap: 12px; }
-    header, footer { justify-content: space-between; flex-wrap: wrap; }
-    nav { flex-wrap: wrap; }
-    h1 { margin: 0; font-size: clamp(32px, 5vw, 52px); font-weight: 900; line-height: .95; letter-spacing: -.05em; text-transform: uppercase; }
+    main { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 4px; }
+    header, nav { display: flex; align-items: center; gap: 6px; }
+    header { justify-content: space-between; min-width: 0; }
+    nav { flex: none; }
+    h1 { margin: 0; font-size: clamp(24px, 3.2vw, 36px); font-weight: 900; line-height: 1; letter-spacing: -.05em; text-transform: uppercase; }
     #level { display: inline-flex; align-items: center; gap: 7px; color: var(--mint); font-size: 13px; }
     .icon-button { display: grid; place-items: center; width: 44px; padding: 0; }
     .control-icon {
@@ -49,10 +41,16 @@
     #level .control-icon { width: 17px; height: 17px; }
     #sound[aria-pressed="true"] .mute-mark,
     #sound[aria-pressed="false"] .sound-waves { display: none; }
-    #run-stats { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; font: 700 16px ui-monospace, monospace; }
+    #run-stats { display: grid; flex: none; gap: 2px; font: 700 16px ui-monospace, monospace; }
     #best { color: var(--muted); font-size: 12px; }
-    @media (orientation: portrait), (max-width: 540px) {
-      #run-stats { flex-basis: 100%; }
+    #level { min-width: 0; }
+    #level-name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+    @media (max-width: 580px) {
+      h1 { display: none; }
+      header, nav { gap: 3px; }
+      #level { gap: 4px; padding-inline: 5px; }
+      #run-stats { font-size: 14px; }
+      #best { font-size: 11px; }
     }
     #run-result { color: var(--muted); white-space: pre-line; font-variant-numeric: tabular-nums; }
     #intro.is-finish #prompt { font-size: clamp(18px, 3vw, 29px); font-weight: 900; color: var(--mint); }
@@ -70,8 +68,8 @@
     #level-options button { text-align: left; }
     #level-options [aria-current="true"] { border-color: var(--mint); color: var(--mint); }
     #sound[aria-pressed="true"] { color: var(--mint); }
-    #tray { position: relative; margin: 12px 0; }
-    canvas { display: block; width: 100%; aspect-ratio: 880 / 560; }
+    #tray { position: relative; min-height: 0; display: grid; place-items: center; container-type: size; }
+    canvas { display: block; width: min(100cqw, calc(100cqh * var(--board-ratio, 1.57))); height: auto; aspect-ratio: 880 / 560; }
     #intro {
       position: absolute; inset: 0; margin: auto; width: min(90%, 420px); height: max-content;
       display: grid; justify-items: center; padding: clamp(14px, 3vw, 28px); text-align: center;
@@ -92,9 +90,7 @@
     #enable, #next-level, #next-level[hidden] + #replay, #confirm-recenter { background: var(--mint); color: #101c20; border-color: var(--mint); font-weight: 850; }
     button:disabled { opacity: .55; cursor: default; }
     button:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
-    #status { flex-basis: 100%; margin: 0; color: var(--muted); }
-    footer nav { margin-left: auto; }
-    @media (max-width: 450px) { footer { align-items: flex-start; } }
+    #status { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); }
   </style>
 </head>
 <body>
@@ -106,6 +102,17 @@
         <span id="level-name"></span>
       </button>
       <div id="run-stats"><span id="timer">0:00.00</span><span id="best">Best —</span></div>
+      <nav aria-label="Game controls">
+        <button id="sound" class="icon-button" type="button" aria-label="Sound" aria-pressed="true" title="Sound">
+        <svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path class="sound-waves" d="M15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/><path class="mute-mark" d="m16 10 5 5m0-5-5 5"/></svg>
+      </button>
+        <button id="calibrate" class="icon-button" type="button" aria-label="Recenter tilt" title="Recenter tilt" aria-haspopup="dialog" aria-controls="recenter-dialog" disabled>
+          <svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
+        </button>
+        <button id="reset" class="icon-button" type="button" aria-label="Restart" title="Restart" disabled>
+          <svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 1 2.65 6.36M3 5v7h7"/></svg>
+        </button>
+      </nav>
     </header>
     <div id="tray">
       <canvas id="board" role="img" aria-label="Slate maze with a frosted ceramic ball, dark trap holes and a mint double-ring goal"></canvas>
@@ -119,20 +126,7 @@
         </div>
       </div>
     </div>
-    <footer>
-      <button id="sound" class="icon-button" type="button" aria-label="Sound" aria-pressed="true" title="Sound">
-        <svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path class="sound-waves" d="M15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/><path class="mute-mark" d="m16 10 5 5m0-5-5 5"/></svg>
-      </button>
-      <nav aria-label="Game controls">
-        <button id="calibrate" class="icon-button" type="button" aria-label="Recenter tilt" title="Recenter tilt" aria-haspopup="dialog" aria-controls="recenter-dialog" disabled>
-          <svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
-        </button>
-        <button id="reset" class="icon-button" type="button" aria-label="Restart" title="Restart" disabled>
-          <svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 1 2.65 6.36M3 5v7h7"/></svg>
-        </button>
-      </nav>
-      <p id="status" role="status">Dark holes and open edges reset the maze.</p>
-    </footer>
+    <p id="status" role="status">Dark holes and open edges reset the maze.</p>
     <dialog id="levels-dialog" aria-labelledby="levels-title">
       <h2 id="levels-title">Levels</h2>
       <div id="level-options"></div>
@@ -493,7 +487,7 @@
     });
     const arrows = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"]);
     const keys = new Set();
-    const margin = 20;
+    const margin = 8;
     const bestTimes = new Map();
     let levelIndex = 0;
     let spawnRemaining = 0;
