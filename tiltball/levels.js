@@ -36,6 +36,33 @@ export const levels = [
     walls: [...tutorialRim, [310, 18, 20, 258], [521, 251, 20, 251]]
   },
   {
+    id: "give-it-room",
+    name: "Give It Room",
+    width: 840,
+    height: 520,
+    start: { x: 145, y: 246 },
+    goal: { x: 702, y: 246, radius: standardGoalRadius },
+    traps: [
+      { x: 558, y: 246, radius: 30 },
+      { x: 310, y: 175, radius: 28 },
+      { x: 386, y: 330, radius: 28 }
+    ],
+    walls: tutorialRim
+  },
+  {
+    id: "watch-the-edge",
+    name: "Watch the Edge",
+    width: 840,
+    height: 520,
+    start: { x: 160, y: 326 },
+    goal: { x: 703, y: 170, radius: standardGoalRadius },
+    traps: [],
+    walls: [
+      [0, 502, 840, 18], [0, 18, 18, 484], [822, 18, 18, 484], [0, 0, 520, 18], [720, 0, 120, 18],
+      [346, 251, 18, 251]
+    ]
+  },
+  {
     id: "first-roll",
     name: "First Roll",
     width: 840,
@@ -43,14 +70,12 @@ export const levels = [
     start: { x: 104, y: 122 },
     goal: { x: 741, y: 401, radius: standardGoalRadius },
     traps: [
-      { x: 121, y: 281, radius: 25 },
       { x: 365, y: 437, radius: 26 },
       { x: 535, y: 92, radius: 25 },
       { x: 760, y: 246, radius: 24 }
     ],
     walls: [
-      [0, 0, 840, 18], [0, 0, 18, 351], [822, 171, 18, 349],
-      [0, 502, 288, 18], [410, 502, 430, 18],
+      [0, 0, 840, 18], [0, 18, 18, 484], [822, 18, 18, 484], [0, 502, 288, 18], [410, 502, 430, 18],
       [205, 18, 20, 343], [410, 168, 20, 334], [611, 18, 20, 332]
     ]
   },
