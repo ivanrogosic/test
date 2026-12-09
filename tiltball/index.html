@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101419">
+  <title>Tiltball</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Tiltball</h1>
+      <button id="level" type="button" aria-haspopup="dialog" aria-controls="levels-dialog">
+        <svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        <span id="level-name"></span>
+      </button>
+      <div id="run-stats"><span id="timer">0:00.00</span><span id="best">Best —</span></div>
+      <nav aria-label="Game controls">
+        <button id="sound" class="icon-button" type="button" aria-label="Sound" aria-pressed="true" title="Sound">
+        <svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path class="sound-waves" d="M15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/><path class="mute-mark" d="m16 10 5 5m0-5-5 5"/></svg>
+      </button>
+        <button id="calibrate" class="icon-button" type="button" aria-label="Recenter tilt" title="Recenter tilt" aria-haspopup="dialog" aria-controls="recenter-dialog" disabled>
+          <svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
+        </button>
+        <button id="reset" class="icon-button" type="button" aria-label="Restart" title="Restart" disabled>
+          <svg class="control-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 1 2.65 6.36M3 5v7h7"/></svg>
+        </button>
+      </nav>
+    </header>
+    <div id="tray">
+      <canvas id="board" role="img" aria-label="Slate maze with a frosted ceramic ball, dark trap holes and a mint double-ring goal"></canvas>
+      <div id="intro">
+        <p id="prompt">Enable tilt, then guide the ball into the mint-ringed hole.</p>
+        <p id="run-result" hidden></p>
+        <button id="enable">Enable tilt</button>
+        <div id="finish-actions" hidden>
+          <button id="next-level" type="button">Next level</button>
+          <button id="replay" type="button">Play again</button>
+        </div>
+      </div>
+    </div>
+    <p id="status" role="status">Dark holes and open edges reset the maze.</p>
+    <dialog id="levels-dialog" aria-labelledby="levels-title">
+      <h2 id="levels-title">Levels</h2>
+      <div id="level-options"></div>
+      <form method="dialog"><button autofocus>Close</button></form>
+    </dialog>
+    <dialog id="recenter-dialog" aria-labelledby="recenter-title" aria-describedby="recenter-note">
+      <h2 id="recenter-title">Recenter tilt?</h2>
+      <p id="recenter-note">Use your current angle as level.</p>
+      <form method="dialog">
+        <button value="cancel" autofocus>Cancel</button>
+        <button id="true-level" value="true-level" hidden>Use true level</button>
+        <button id="confirm-recenter" value="recenter">Recenter</button>
+      </form>
+    </dialog>
+  </main>
+  <script type="module" src="./game.js"></script>
+</body>
+</html>
