@@ -42,9 +42,11 @@
     </div>
     <p id="status" role="status">Use device tilt or the arrow keys to roll.</p>
     <dialog id="levels-dialog" aria-labelledby="levels-title">
-      <h2 id="levels-title">Levels</h2>
+      <div class="levels-heading">
+        <h2 id="levels-title">Levels</h2>
+        <form method="dialog"><button type="submit">Close</button></form>
+      </div>
       <div id="level-options"></div>
-      <form method="dialog"><button autofocus>Close</button></form>
     </dialog>
     <dialog id="recenter-dialog" aria-labelledby="recenter-title" aria-describedby="recenter-note">
       <h2 id="recenter-title">Recenter tilt?</h2>

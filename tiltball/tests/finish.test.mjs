@@ -19,7 +19,7 @@ function setupGame(storage = new Map()) {
     return {
       events, children: [], style: { setProperty() {} }, classList: { add() {}, remove() {}, toggle() {} },
       getContext: () => context, getBoundingClientRect: () => ({ width: 880, height: 560 }),
-      append(child) { this.children.push(child); },
+      append(...children) { this.children.push(...children); },
       addEventListener(type, handler) { events.set(type, handler); },
       setAttribute() {}, focus() {},
       close() { events.get("close")?.(); }
@@ -52,7 +52,7 @@ test("keyboard play unlocks the next level on goal entry and opens the results",
   const options = elements.get("#level-options").children;
   assert.equal(options[0].disabled, false);
   assert.equal(options[1].disabled, true);
-  assert.match(options[1].textContent, /Complete First Tilt to unlock/);
+  assert.match(options[1].children[1].children[2].textContent, /Complete First Tilt to unlock/);
   options[1].events.get("click")();
   assert.match(elements.get("#level-name").textContent, /First Tilt/);
 
@@ -60,6 +60,7 @@ test("keyboard play unlocks the next level on goal entry and opens the results",
   let i = 0;
   while (!storage.has("roll-best-time:first-tilt") && i < 200) frame(i++ * 1000 / 60);
   assert.equal(options[1].disabled, false);
+  assert.equal(options[1].children[1].children[2].textContent, "Ready to play");
   assert.equal(options[2].disabled, true);
   assert.equal(elements.get("#finish-actions").hidden, true);
   assert.equal(storage.get("tiltball-last-level"), levels[0].id);

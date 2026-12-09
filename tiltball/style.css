@@ -56,9 +56,49 @@ h1 { margin: 0; font-size: clamp(24px, 3.2vw, 36px); font-weight: 900; line-heig
 #levels-dialog h2, #recenter-dialog h2 { margin: 0; font-size: 20px; }
 #recenter-dialog p { margin: 8px 0 16px; }
 #recenter-dialog form { display: flex; flex-wrap: wrap; gap: 8px; }
-#level-options { display: grid; gap: 8px; margin: 12px 0; }
-#level-options button { text-align: left; }
-#level-options [aria-current="true"] { border-color: var(--mint); color: var(--mint); }
+#levels-dialog {
+  width: min(940px, calc(100% - 32px)); max-height: min(760px, calc(100dvh - 32px));
+  padding: 0; overflow: hidden; background: #182128;
+  box-shadow: 0 24px 80px #080c10b8;
+}
+#levels-dialog[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.levels-heading {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 14px 20px; border-bottom: 1px solid var(--border);
+}
+#levels-dialog h2 { font-size: 24px; }
+#level-options {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(208px, 1fr)); gap: 12px;
+  overflow: auto; overscroll-behavior: contain; padding: 16px 20px 20px;
+}
+#level-options .level-card {
+  display: grid; grid-template-rows: auto 1fr; min-width: 0; text-align: left;
+  padding: 6px; background: #202c34;
+}
+#level-options canvas {
+  width: 100%; aspect-ratio: auto; height: auto; border-radius: 7px; background: #111a20;
+}
+.level-copy { display: grid; gap: 4px; align-content: start; padding: 8px; }
+.level-title { line-height: 1.25; }
+.level-detail, .level-current { font-size: 13px; font-weight: 500; line-height: 1.3; }
+.level-detail { color: var(--muted); }
+.level-current { color: var(--mint); font-weight: 700; }
+#level-options .level-card[aria-current="true"] { border-color: var(--mint); background: #203931; }
+#level-options .level-card:disabled { opacity: 1; background: #192228; }
+.level-card:disabled canvas { opacity: .48; }
+@media (hover: hover) {
+  #level-options .level-card:not(:disabled):hover { border-color: var(--mint); }
+}
+@media (max-width: 600px) {
+  #levels-dialog {
+    width: calc(100% - 16px); max-height: calc(100dvh - 16px);
+  }
+  .levels-heading { padding: 10px 12px; }
+  #level-options { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 10px 12px 12px; }
+  #level-options .level-card {
+    grid-template-columns: 90px minmax(0, 1fr); grid-template-rows: auto; align-items: center;
+  }
+}
 #sound[aria-pressed="true"] { color: var(--mint); }
 #tray { position: relative; min-height: 0; display: grid; place-items: center; container-type: size; }
 canvas { display: block; width: min(100cqw, calc(100cqh * var(--board-ratio, 1.57))); height: auto; aspect-ratio: 880 / 560; }

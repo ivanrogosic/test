@@ -64,6 +64,7 @@ function resumeFromDialog() {
 }
 
 levelButton.addEventListener("click", () => {
+  updateLevelOptions();
   openPausedDialog(levelsDialog);
   levelOptions.children[levelIndex].focus();
 });
@@ -162,12 +163,15 @@ function restoreProgress() {
 }
 
 function updateLevelOptions() {
-  Array.from(levelOptions.children).forEach((button, index) => {
+  levelCards.forEach(({ button, detail, current }, index) => {
     const locked = index > unlockedIndex;
-    const { name } = levels[index];
+    const active = index === levelIndex;
+    const best = locked ? undefined : readBest("roll-best-time:" + levels[index].id);
     button.disabled = locked;
-    button.textContent = locked ? `🔒 ${name} · Complete ${levels[index - 1].name} to unlock` : name;
-    button.setAttribute("aria-current", String(index === levelIndex));
+    button.setAttribute("aria-current", String(active));
+    current.hidden = !active;
+    detail.textContent = locked ? `🔒 Complete ${levels[index - 1].name} to unlock`
+      : best === undefined ? "Ready to play" : "Best " + formatTime(best);
   });
 }
 
@@ -416,9 +420,33 @@ function frame(time) {
   requestAnimationFrame(frame);
 }
 
-levels.forEach((_, index) => {
+const levelCards = levels.map((level, index) => {
   const button = document.createElement("button");
   button.type = "button";
+  button.className = "level-card";
+
+  const preview = document.createElement("canvas");
+  const width = level.width + 2 * margin;
+  const height = level.height + 2 * margin;
+  preview.width = 360;
+  preview.height = Math.round(preview.width * height / width);
+  preview.setAttribute("aria-hidden", "true");
+  const renderer = createRenderer(preview, { matches: false }, new Map());
+  renderer.draw(new Maze(level), null, 0, renderer.buildWallPaths(level.walls));
+
+  const copy = document.createElement("span");
+  copy.className = "level-copy";
+  const name = document.createElement("strong");
+  name.className = "level-title";
+  name.textContent = `${index + 1} · ${level.name}`;
+  const detail = document.createElement("span");
+  detail.className = "level-detail";
+  const current = document.createElement("span");
+  current.className = "level-current";
+  current.textContent = "Current level";
+  copy.append(name, current, detail);
+  button.append(preview, copy);
+
   button.addEventListener("click", () => {
     if (index > unlockedIndex) return;
     if (index !== levelIndex) {
@@ -428,6 +456,7 @@ levels.forEach((_, index) => {
     levelsDialog.close();
   });
   levelOptions.append(button);
+  return { button, detail, current };
 });
 loadLevel(restoreProgress());
 portrait.addEventListener("change", fitBoard);
