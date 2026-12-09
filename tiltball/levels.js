@@ -26,6 +26,16 @@ export const levels = [
     walls: [...tutorialRim, [410, 268, 20, 234]]
   },
   {
+    id: "easy-does-it",
+    name: "Easy Does It",
+    width: 840,
+    height: 520,
+    start: { x: 150, y: 250 },
+    goal: { x: 738, y: 265, radius: standardGoalRadius },
+    traps: [],
+    walls: [...tutorialRim, [310, 18, 20, 258], [521, 251, 20, 251]]
+  },
+  {
     id: "first-roll",
     name: "First Roll",
     width: 840,
