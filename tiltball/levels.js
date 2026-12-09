@@ -80,6 +80,19 @@ export const levels = [
     ]
   },
   {
+    id: "brake-at-the-bend",
+    name: "Brake at the Bend",
+    width: 840,
+    height: 520,
+    start: { x: 137, y: 136 },
+    goal: { x: 702, y: 350, radius: standardGoalRadius },
+    traps: [],
+    slots: [
+      { x: 420, y: 266, width: 160, height: 116, corner: 12 }
+    ],
+    walls: [...tutorialRim, [304, 18, 20, 293]]
+  },
+  {
     id: "test-lab",
     name: "Test Lab",
     width: 840,
