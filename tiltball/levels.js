@@ -80,6 +80,64 @@ export const levels = [
     ]
   },
   {
+    id: "brake-at-the-bend",
+    name: "Brake at the Bend",
+    width: 840,
+    height: 520,
+    start: { x: 137, y: 136 },
+    goal: { x: 702, y: 350, radius: standardGoalRadius },
+    traps: [],
+    slots: [
+      { x: 420, y: 266, width: 160, height: 116, corner: 12 }
+    ],
+    walls: [...tutorialRim, [304, 18, 20, 293]]
+  },
+  {
+    id: "bumper-gate",
+    name: "Bumper Gate",
+    width: 840,
+    height: 520,
+    start: { x: 144, y: 209 },
+    goal: { x: 700, y: 322, radius: standardGoalRadius },
+    traps: [],
+    bumpers: [
+      { x: 407, y: 160, radius: 40 },
+      { x: 433, y: 360, radius: 40 },
+      { x: 559, y: 289, radius: 40 }
+    ],
+    walls: tutorialRim
+  },
+  {
+    id: "spring-rail",
+    name: "Spring Rail",
+    width: 840,
+    height: 520,
+    start: { x: 148, y: 156 },
+    goal: { x: 710, y: 366, radius: standardGoalRadius },
+    traps: [],
+    walls: [
+      [0, 0, 840, 18], [0, 502, 525, 18], [635, 502, 205, 18], [0, 18, 18, 292],
+      [0, 390, 18, 112], [822, 18, 18, 484], [364, 18, 22, 279, 0.86]
+    ]
+  },
+  {
+    id: "kickback",
+    name: "Kickback",
+    width: 840,
+    height: 520,
+    start: { x: 144, y: 248 },
+    goal: { x: 710, y: 248, radius: standardGoalRadius },
+    traps: [],
+    bumpers: [
+      { x: 314, y: 142, radius: 34, kick: 135 },
+      { x: 526, y: 142, radius: 34, kick: 135 },
+      { x: 420, y: 248, radius: 34, kick: 135 },
+      { x: 314, y: 354, radius: 34, kick: 135 },
+      { x: 526, y: 354, radius: 34, kick: 135 }
+    ],
+    walls: tutorialRim
+  },
+  {
     id: "test-lab",
     name: "Test Lab",
     width: 840,
