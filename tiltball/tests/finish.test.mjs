@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { levels } from "../levels.js";
 
-test("keyboard play spawns, renders the goal pulse, and opens the results", async () => {
+test("keyboard play clears First Tilt and opens the results", async () => {
   const elements = new Map();
   const windowEvents = new Map();
   const storage = new Map();
@@ -40,14 +40,12 @@ test("keyboard play spawns, renders the goal pulse, and opens the results", asyn
   globalThis.ResizeObserver = class { observe() {} };
   globalThis.requestAnimationFrame = callback => { frame = callback; };
 
-  // Spawn at the goal to exercise the real game loop without timing a route.
-  const goal = levels[0].goal;
-  levels[0].start = { x: goal.x, y: goal.y };
+  const { goal } = levels[0];
   await import("../game.js");
   windowEvents.get("keydown")({ key: "ArrowRight", preventDefault() {} });
-  for (let i = 0; i < 100; i++) frame(i * 1000 / 60);
+  for (let i = 0; i < 200; i++) frame(i * 1000 / 60);
   assert.ok(strokes.some(([x, y, radius]) => x === goal.x && y === goal.y && radius > goal.radius + 7));
   assert.equal(elements.get("#intro").hidden, false);
   assert.equal(elements.get("#finish-actions").hidden, false);
-  assert.ok(storage.has("roll-best-time:first-roll"));
+  assert.ok(storage.has("roll-best-time:first-tilt"));
 });
