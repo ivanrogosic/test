@@ -77,9 +77,9 @@ button {
   cursor: pointer; touch-action: manipulation;
 }
 button:not(:disabled):active { filter: brightness(1.2); }
-#finish-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+#finish-actions { display: flex; justify-content: center; gap: 8px; }
 #finish-actions[hidden] { display: none; }
-#enable, #next-level, #next-level[hidden] + #replay, #confirm-recenter { background: var(--mint); color: #101c20; border-color: var(--mint); font-weight: 850; }
+#enable, #next-level, #finish-actions:has(#next-level[hidden]) #replay, #confirm-recenter { background: var(--mint); color: #101c20; border-color: var(--mint); font-weight: 850; }
 button:disabled { opacity: .55; cursor: default; }
 button:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
 #status { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); }
