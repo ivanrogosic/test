@@ -1,0 +1,855 @@
+<!doctype html>
+<html lang="en" data-skin="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101419">
+  <meta name="description" content="Play a fresh Sudoku puzzle at your own pace.">
+  <title>Grid Nine — Sudoku</title>
+  <style id="skin-dark">
+:root {
+  color-scheme: dark;
+  --bg: #101419; --surface: #181e24; --raised: #1b232a;
+  --text: #f3f6f3; --muted: #aab9bf; --line: #43565f;
+  --mint: #78f3c7; --mint-dark: #101c20; --amber: #ffe193;
+  --slate: #24323d; --tile: #1c2831; --seam: #6b858c;
+  background: var(--bg); color: var(--text);
+  font: 16px/1.45 system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; min-height: 100vh; min-height: 100dvh;
+  background: radial-gradient(ellipse at 50% 0, #26313a 0, #151d23 50%, var(--bg) 88%);
+}
+button, select { font: inherit; color: inherit; touch-action: manipulation; }
+button:not(:disabled), select { cursor: pointer; }
+button:disabled { cursor: default; }
+button:focus-visible, select:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
+svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.symbols { position: absolute; width: 0; height: 0; overflow: hidden; }
+.top { border-bottom: 1px solid #35454d; background: #101419ba; }
+.top-inner, main { width: min(900px, calc(100% - 44px)); margin-inline: auto; }
+.top-inner { min-height: 60px; padding-block: 7px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.brand { display: flex; align-items: center; gap: 9px; font-size: .9rem; font-weight: 850; letter-spacing: .13em; text-transform: uppercase; }
+.brand-icon {
+  display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px;
+  color: var(--mint); background: #203931; border: 1px solid #568876;
+  box-shadow: inset 0 1px #ffffff18;
+}
+.brand-icon svg { width: 21px; height: 21px; }
+.help-button, .check-button, .new-game {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  min-height: 44px; padding: 7px 12px; border-radius: 11px; border: 1px solid var(--line);
+  background: var(--raised); color: var(--text); font-size: .88rem; font-weight: 720;
+  box-shadow: inset 0 1px #ffffff0f;
+}
+.help-button svg, .check-button svg { width: 17px; height: 17px; color: var(--mint); }
+main { margin-block: clamp(20px, 4vw, 39px) 28px; }
+.intro { margin-bottom: 19px; }
+.intro-heading { display: flex; align-items: end; justify-content: space-between; gap: 12px; }
+h1 { margin: 0; font-size: clamp(2.35rem, 7vw, 4.65rem); line-height: .96; letter-spacing: -.065em; font-weight: 900; text-transform: uppercase; }
+h1 span { color: var(--mint); text-shadow: 0 0 18px #78f3c75e; }
+.intro p { margin: 10px 0 0; color: var(--muted); }
+.size-picker { position: relative; display: grid; gap: 3px; color: var(--muted); font-size: .875rem; font-weight: 650; }
+.size-picker select { appearance: none; min-height: 44px; min-width: 93px; border: 1px solid var(--line); border-radius: 10px; background: var(--raised); color: var(--mint); padding: 6px 31px 6px 11px; font-weight: 750; }
+.size-picker::after { content: ""; position: absolute; right: 12px; bottom: 20px; width: 7px; height: 7px; border: solid var(--mint); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); pointer-events: none; }
+.play-area { display: grid; grid-template-columns: minmax(0,1fr) minmax(245px, 285px); gap: clamp(12px, 2.4vw, 23px); align-items: start; }
+.board-panel, .control-card, .shortcut {
+  border-radius: 15px; border: 1px solid var(--line);
+  background: linear-gradient(145deg, #25353d 0, #1a232b 38%, #141b21 96%);
+  box-shadow: 0 13px 32px #080c1080, inset 0 1px #ffffff1a;
+}
+.board-panel { padding: clamp(7px, 1.8vw, 14px); min-width: 0; }
+.board-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 10px; }
+.levels { display: flex; gap: 2px; padding: 3px; border: 1px solid #3b505a; border-radius: 10px; background: #121b22; }
+.levels button { border: 1px solid transparent; border-radius: 7px; min-height: 37px; background: transparent; color: var(--muted); padding: 4px clamp(6px, 1.6vw, 13px); font-size: .875rem; font-weight: 750; }
+.levels button[aria-pressed="true"] { border-color: #537970; background: #203b34; color: var(--mint); }
+.timer { display: flex; align-items: center; gap: 6px; font: 750 1rem ui-monospace, monospace; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.timer svg { color: var(--mint); width: 17px; height: 17px; }
+.board {
+  --digit-size: clamp(1.05rem,3.8vw,2rem); --note-size: clamp(.55rem,1.8vw,.8rem);
+  display: grid; width: 100%; aspect-ratio: 1; grid-template: repeat(var(--size),minmax(0,1fr)) / repeat(var(--size),minmax(0,1fr));
+  border: 2px solid #819a9f; border-radius: 8px; overflow: hidden; background: #111a20;
+  box-shadow: 0 0 0 2px #12191f, 0 6px 14px #060b10a0;
+}
+.board[data-size="4"] { --digit-size: clamp(1.65rem,7vw,3.5rem); --note-size: clamp(.88rem,3.4vw,1.25rem); }
+.board[data-size="6"] { --digit-size: clamp(1.35rem,5.5vw,2.7rem); --note-size: clamp(.69rem,2.5vw,1.05rem); }
+.cell {
+  position: relative; min-width: 0; min-height: 0; padding: 0; border: 0;
+  display: grid; place-items: center; background: var(--tile); color: var(--mint);
+  border-inline-end: 1px solid #3b505b; border-bottom: 1px solid #3b505b;
+  font: 680 var(--digit-size)/1 ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+.cell.box-end { border-inline-end: 2px solid var(--seam); }
+.cell.box-bottom { border-bottom: 2px solid var(--seam); }
+.cell.board-end { border-inline-end: 0; }
+.cell.board-bottom { border-bottom: 0; }
+.cell.given { color: #ecf1f3; font-weight: 850; }
+.cell.peer { background: #253749; }
+.cell.match { background: #2a5149; }
+.cell.selected { z-index: 1; background: #2b5049; box-shadow: inset 0 0 0 2px var(--mint), inset 0 0 13px #78f3c73e; }
+.cell.incorrect { color: #ffc0ad; background: #542f32; }
+.cell.incorrect.selected { box-shadow: inset 0 0 0 2px #ffc0ad; }
+.cell:focus-visible { outline-offset: -5px; z-index: 2; }
+.notes-grid { width: 100%; height: 100%; display: grid; grid-template: repeat(var(--box-rows),minmax(0,1fr)) / repeat(var(--box-columns),minmax(0,1fr)); align-items: center; padding: 2px; color: #bad1dc; font: 650 var(--note-size)/1 ui-monospace, monospace; }
+.board-footer { display: flex; justify-content: space-between; align-items: center; gap: 6px 9px; flex-wrap: wrap; padding-top: 11px; }
+#status { flex: 1 1 110px; color: var(--muted); font-size: .88rem; font-weight: 600; }
+.check-button { flex: none; padding-inline: 8px; color: var(--mint); }
+.controls { display: grid; gap: 12px; min-width: 0; }
+.new-game { min-height: 48px; background: var(--mint); color: var(--mint-dark); border-color: var(--mint); font-weight: 850; }
+.new-game svg { width: 18px; height: 18px; }
+.control-card { padding: 14px; }
+.control-card h2, .shortcut h2 { margin: 0; font-size: .87rem; font-weight: 820; letter-spacing: .055em; text-transform: uppercase; }
+.keypad { display: grid; grid-template-columns: repeat(var(--keypad-columns),minmax(0,1fr)); gap: 6px; margin-top: 10px; }
+.keypad button { min-height: 51px; padding: 2px 0; border: 1px solid var(--line); border-radius: 9px; background: linear-gradient(#2c3b43,#1b252c); color: var(--text); font: 780 1.5rem ui-monospace, monospace; box-shadow: inset 0 1px #ffffff1a; }
+.rule { border-top: 1px solid #40525a; margin: 12px 0 7px; }
+.actions { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 2px; }
+.actions button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 48px; padding: 4px 1px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--text); font-size: .875rem; font-weight: 650; }
+.actions svg { color: #b6c8cc; width: 18px; height: 18px; }
+.actions button[aria-pressed="true"] { background: #203931; border-color: #537970; color: var(--mint); }
+.actions button[aria-pressed="true"] svg { color: var(--mint); }
+button:disabled { opacity: .46; }
+.shortcut { display: flex; align-items: flex-start; gap: 8px; padding: 13px; box-shadow: inset 0 1px #ffffff0c; }
+.shortcut svg { color: var(--mint); }
+.shortcut p { margin: 3px 0 0; color: var(--muted); font-size: .875rem; line-height: 1.6; }
+kbd { font: 750 .875rem ui-monospace, monospace; color: var(--mint); }
+dialog { width: min(432px,calc(100% - 30px)); border: 1px solid #536e75; border-radius: 16px; padding: 21px; background: linear-gradient(150deg,#25353d,#141b21 84%); color: var(--text); box-shadow: 0 16px 50px #060b10d0; }
+dialog::backdrop { background: #080c10c0; }
+dialog h2 { margin: 0 45px 10px 0; font-size: 1.45rem; color: var(--mint); }
+dialog p { margin: 0 0 10px; color: var(--muted); }
+dialog p:last-child { margin-bottom: 0; }
+.close { position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; border: 1px solid var(--line); border-radius: 9px; background: var(--raised); color: var(--text); font-size: 1.5rem; }
+button:not(:disabled):active { filter: brightness(1.2); }
+@media (hover:hover) {
+  .cell:not(.selected):hover { filter: brightness(1.2); }
+  .help-button:hover,.check-button:not(:disabled):hover,.keypad button:not(:disabled):hover,.actions button:not(:disabled):hover { border-color: var(--mint); }
+  .levels button:hover { color: var(--mint); }
+  .new-game:hover { background: #a0ffdd; }
+}
+@media (max-width: 730px) {
+  main, .top-inner { width: min(530px,calc(100% - 24px)); }
+  .play-area { grid-template-columns: minmax(0,1fr); gap: 10px; }
+  .shortcut { display: none; }
+  .new-game { grid-row: 2; }
+  .keypad { grid-template-columns: repeat(var(--size),minmax(0,1fr)); gap: 4px; }
+  .keypad:has(button:nth-child(9)) { grid-template-columns: repeat(5,minmax(0,1fr)); }
+  .keypad button { min-height: 44px; font-size: 1.25rem; }
+  .controls { gap: 9px; }
+}
+@media (max-width: 370px) {
+  .intro p { font-size: .9rem; }
+  .top-inner { min-height: 54px; }
+  .timer { font-size: .88rem; gap: 4px; }
+  .timer svg { width: 15px; height: 15px; }
+  .control-card { padding: 9px; }
+}
+
+</style>
+<style id="skin-light" media="not all">
+:root {
+  color-scheme: light;
+  --paper: #f8f7f4;
+  --ink: #26213a;
+  --muted: #6b6476;
+  --line: #e5e0e9;
+  --purple: #523598;
+  --deep: #452982;
+  --accent: #764fc2;
+  --lavender: #eee7fb;
+  font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  color: var(--ink);
+  background: var(--paper);
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+button { font: inherit; cursor: pointer; color: inherit; }
+button:disabled { cursor: default; }
+button:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.symbols { position: absolute; width: 0; height: 0; overflow: hidden; }
+.top { border-bottom: 1px solid #e9e4ed; background: #fcfbfa; }
+.top-inner { width: min(1080px, calc(100% - 48px)); height: 69px; margin: auto; display: flex; justify-content: space-between; align-items: center; }
+.brand { display: flex; align-items: center; gap: 11px; font-size: 19px; font-weight: 750; letter-spacing: -.035em; }
+.brand-icon { width: 35px; height: 35px; border-radius: 10px; background: var(--purple); color: white; display: grid; place-items: center; }
+.brand-icon svg { width: 22px; height: 22px; }
+.help-button, .check-button { display: inline-flex; align-items: center; gap: 7px; border: 0; background: transparent; padding: 8px 0; font-size: 14px; font-weight: 650; color: var(--purple); }
+.help-button svg, .check-button svg { width: 18px; height: 18px; }
+.help-button:hover, .check-button:hover { color: var(--deep); text-decoration: underline; }
+main { width: min(872px, calc(100% - 48px)); margin: 41px auto 28px; }
+.intro { margin-bottom: 28px; }
+.intro-heading { display: flex; align-items: end; justify-content: space-between; gap: 16px; }
+h1 { margin: 0; font-family: Georgia, serif; font-size: clamp(3.4rem, 7vw, 5rem); line-height: 1; letter-spacing: -.08em; font-weight: 500; }
+h1 span { color: var(--accent); }
+.size-picker { position: relative; display: grid; gap: 5px; color: var(--muted); font-size: 14px; font-weight: 650; }
+.size-picker select { appearance: none; min-height: 40px; min-width: 87px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--purple); font: inherit; cursor: pointer; padding: 7px 30px 7px 12px; }
+.size-picker::after { content: ""; position: absolute; right: 13px; bottom: 17px; width: 7px; height: 7px; border: solid var(--purple); border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); pointer-events: none; }
+.intro p { margin: 13px 0 0; font-size: 16px; color: var(--muted); line-height: 1.45; }
+.play-area { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 28px; align-items: start; }
+.board-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 15px; height: 48px; }
+.levels { display: flex; padding: 4px; gap: 2px; background: #eeebf1; border-radius: 9px; }
+.levels button { border: 0; border-radius: 6px; background: none; color: var(--muted); font-size: 14px; font-weight: 650; padding: 8px 15px; line-height: 1.25; }
+.levels button[aria-pressed="true"] { background: white; color: var(--purple); box-shadow: 0 1px 4px #2d1b4018; }
+.levels button:hover { color: var(--purple); }
+.timer { display: flex; gap: 7px; align-items: center; color: var(--muted); font-size: 15px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.timer svg { width: 18px; height: 18px; }
+.board { --digit-size: clamp(1rem, 4.1vw, 1.85rem); --note-size: clamp(.58rem, 2vw, .76rem); width: 100%; aspect-ratio: 1; display: grid; grid-template-columns: repeat(var(--size), minmax(0, 1fr)); grid-template-rows: repeat(var(--size), minmax(0, 1fr)); border: 2px solid var(--ink); border-radius: 9px; overflow: hidden; background: white; box-shadow: 0 4px 14px #291c380c; }
+.board[data-size="4"] { --digit-size: clamp(1.5rem, 8vw, 3.5rem); --note-size: clamp(.85rem, 3.5vw, 1.25rem); }
+.board[data-size="6"] { --digit-size: clamp(1.2rem, 5.5vw, 2.6rem); --note-size: clamp(.7rem, 2.75vw, 1rem); }
+.cell { position: relative; min-width: 0; min-height: 0; padding: 0; display: grid; place-items: center; background: #fff; border: 0; border-inline-end: 1px solid #ddd7e6; border-bottom: 1px solid #ddd7e6; font-size: var(--digit-size); line-height: 1; font-weight: 540; color: var(--purple); font-variant-numeric: tabular-nums; }
+.cell.box-end { border-inline-end: 2px solid var(--ink); }
+.cell.box-bottom { border-bottom: 2px solid var(--ink); }
+.cell.board-end { border-inline-end: 0; }
+.cell.board-bottom { border-bottom: 0; }
+.cell.given { color: var(--ink); font-weight: 700; }
+.cell.peer { background: #f4effb; }
+.cell.match { background: #e9dff9; }
+.cell:hover { background: #f1e9fc; }
+.cell.selected { background: #decdf7; box-shadow: inset 0 0 0 2px var(--accent); }
+.cell.incorrect { color: #9f284d; background: #fae7ec; }
+.cell:focus-visible { z-index: 1; outline-offset: -4px; }
+.notes-grid { width: 100%; height: 100%; display: grid; grid-template: repeat(var(--box-rows), minmax(0, 1fr)) / repeat(var(--box-columns), minmax(0, 1fr)); align-items: center; font-size: var(--note-size); color: #5c4774; font-weight: 650; padding: 3px; }
+.board-footer { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 48px; padding-top: 5px; }
+#status { color: var(--muted); font-size: 14px; font-weight: 550; }
+.check-button { flex: none; }
+.controls { display: grid; gap: 15px; }
+.new-game { height: 48px; display: flex; align-items: center; justify-content: center; gap: 9px; border: 0; border-radius: 9px; background: var(--purple); color: #fff; font-weight: 700; font-size: 15px; box-shadow: 0 2px 4px #45298223; }
+.new-game:hover { background: var(--deep); }
+.new-game svg { width: 17px; height: 17px; }
+.control-card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 19px; box-shadow: 0 3px 12px #291c3806; }
+.control-card h2, .shortcut h2 { font-size: 14px; font-weight: 750; margin: 0; }
+.keypad { display: grid; grid-template-columns: repeat(var(--keypad-columns), minmax(0, 1fr)); gap: 8px; margin-top: 13px; }
+.keypad button { min-height: 56px; border: 1px solid #e6deef; border-radius: 8px; background: #f5f0fc; color: var(--purple); font-size: 24px; font-weight: 640; }
+.keypad button:hover { background: #eae0fa; border-color: #d7c6ee; }
+.rule { border-top: 1px solid var(--line); margin: 17px 0 11px; }
+.actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; }
+.actions button { border: 0; border-radius: 7px; background: transparent; color: var(--purple); min-height: 57px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 5px; font-size: 14px; font-weight: 650; padding: 4px 0; }
+.actions button:hover, .actions button[aria-pressed="true"] { background: var(--lavender); }
+.actions button:disabled { color: #777084; background: transparent; }
+.shortcut { background: #f1edf6; border-radius: 10px; padding: 15px 17px; display: flex; align-items: flex-start; gap: 11px; }
+.shortcut svg { color: var(--purple); }
+.shortcut p { margin: 5px 0 0; font-size: 14px; line-height: 1.65; color: var(--muted); }
+kbd { font: inherit; font-weight: 700; color: var(--purple); }
+dialog { width: min(420px, calc(100% - 36px)); border: 1px solid var(--line); border-radius: 13px; padding: 25px; background: #fff; color: var(--ink); }
+dialog::backdrop { background: #25183266; }
+dialog h2 { margin: 0 36px 14px 0; font-family: Georgia, serif; font-size: 28px; }
+dialog p { line-height: 1.55; margin: 0 0 12px; }
+dialog p:last-child { margin-bottom: 0; }
+.close { position: absolute; top: 13px; right: 13px; border: 0; border-radius: 7px; background: var(--lavender); color: var(--purple); width: 36px; height: 36px; font-size: 25px; line-height: 1; }
+@media (max-width: 750px) {
+  main { width: min(540px, calc(100% - 32px)); margin-top: 30px; }
+  .top-inner { width: calc(100% - 32px); height: 59px; }
+  .play-area { grid-template-columns: 1fr; gap: 10px; }
+  .intro { margin-bottom: 18px; }
+  .board-top { margin-bottom: 10px; }
+  .controls { gap: 10px; }
+  .shortcut { display: none; }
+}
+@media (max-width: 370px) {
+  .levels button { padding-inline: 10px; }
+  #status { font-size: 13px; }
+}
+@media (max-width: 550px) {
+  .new-game { grid-row: 2; }
+  .control-card { padding: 13px; }
+  .control-card h2 { margin-left: 2px; }
+  .keypad { grid-template-columns: repeat(var(--size), minmax(0, 1fr)); gap: 3px; margin-top: 9px; }
+  .keypad button { min-height: 44px; padding: 0; font-size: 18px; }
+  .rule { margin: 12px 0 3px; }
+  .actions button { min-height: 49px; }
+}
+</style>
+<style id="skin-common">
+.keypad {
+  grid-template-columns: repeat(var(--keypad-columns), minmax(0, 76px));
+  justify-content: center;
+}
+.keypad button { width: 100%; aspect-ratio: 1; min-height: 0; }
+@media (max-width: 730px) {
+  .keypad { grid-template-columns: repeat(4, minmax(0, 66px)); }
+  .keypad:has(button:nth-child(6)) { grid-template-columns: repeat(3, minmax(0, 70px)); }
+  .keypad:has(button:nth-child(9)) { grid-template-columns: repeat(5, minmax(0, 62px)); }
+}
+.board-panel { position: relative; isolation: isolate; }
+.board-panel.is-solved .board {
+  border-color: var(--amber);
+  box-shadow: 0 0 0 2px #12191f, 0 0 22px #ffe19338, 0 6px 14px #060b10a0;
+}
+.board-panel.is-solved .timer, .board-panel.is-solved .timer svg,
+.board-panel.is-solved #status { color: var(--amber); }
+.celebration {
+  position: absolute; inset: 0; z-index: 3; overflow: hidden;
+  border-radius: inherit; pointer-events: none;
+}
+.confetti {
+  position: absolute; left: var(--origin-x); top: var(--origin-y); display: block;
+  width: var(--piece-w); height: var(--piece-h); border-radius: 2px;
+  opacity: 0; animation: grid-nine-burst var(--flight) cubic-bezier(.12,.62,.27,1) var(--delay) both;
+}
+@keyframes grid-nine-burst {
+  0% { opacity: 0; transform: translate(-50%, -50%) rotate(0) scale(.5); }
+  8% { opacity: 1; }
+  62% { opacity: 1; transform: translate(calc(-50% + var(--dx) * .78), calc(-50% + var(--rise))) rotate(calc(var(--turn) * .65)); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--drop))) rotate(var(--turn)) scale(.86); }
+}
+@media (prefers-reduced-motion: reduce) { .confetti { animation: none; } }
+
+/* The small theme button leaves the game and its keyboard shortcuts alone. */
+.top-actions { display: flex; align-items: center; gap: 5px; }
+.theme-toggle {
+  display: grid; place-items: center; width: 44px; height: 44px; padding: 0;
+  border: 1px solid transparent; border-radius: 9px;
+  color: var(--muted); background: transparent;
+}
+.theme-toggle svg { width: 16px; height: 16px; }
+.theme-toggle:hover { color: var(--mint, var(--purple)); background: #87949b1c; }
+.theme-toggle:focus-visible { outline: 2px solid currentColor; outline-offset: -3px; }
+.theme-toggle .icon-moon, [data-skin="light"] .theme-toggle .icon-sun { display: none; }
+[data-skin="light"] .theme-toggle .icon-moon { display: block; }
+[data-skin="light"] .board-panel.is-solved .board {
+  border-color: #b68620;
+  box-shadow: 0 0 0 1px #b6862055, 0 0 20px #dca63258;
+}
+[data-skin="light"] .board-panel.is-solved .timer,
+[data-skin="light"] .board-panel.is-solved .timer svg,
+[data-skin="light"] .board-panel.is-solved #status { color: #765000; }
+@media (max-width: 370px) {
+  .top-inner { gap: 6px; }
+  .top-actions { gap: 2px; }
+  .help-button { font-size: .82rem; padding-inline: 5px; }
+  .brand { gap: 6px; font-size: .83rem; }
+  .brand-icon { width: 30px; height: 30px; }
+}
+</style>
+<script>
+(() => {
+  const root = document.documentElement;
+  const key = 'grid-nine-skin';
+  const skins = { dark: '#101419', light: '#f8f7f4' };
+  function apply(skin) {
+    root.dataset.skin = skin;
+    document.getElementById('skin-dark').media = skin === 'dark' ? 'all' : 'not all';
+    document.getElementById('skin-light').media = skin === 'light' ? 'all' : 'not all';
+    document.querySelector('meta[name="theme-color"]').content = skins[skin];
+    const toggle = document.getElementById('theme-toggle');
+    if (toggle) {
+      toggle.setAttribute('aria-pressed', String(skin === 'light'));
+      toggle.title = skin === 'dark' ? 'Switch to original light theme' : 'Switch to Tiltball dark theme';
+    }
+  }
+  let skin = 'dark';
+  try { if (localStorage.getItem(key) === 'light') skin = 'light'; } catch {}
+  apply(skin);
+  window.addEventListener('DOMContentLoaded', () => {
+    apply(skin);
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      skin = skin === 'dark' ? 'light' : 'dark';
+      apply(skin);
+      try { localStorage.setItem(key, skin); } catch {}
+    });
+  }, { once: true });
+})();
+</script>
+  <script type="module">
+function createFormat(size, boxRows, boxColumns, clueTargets) {
+  const rowOf = index => Math.floor(index / size);
+  const colOf = index => index % size;
+  const boxOf = index =>
+    Math.floor(rowOf(index) / boxRows) * (size / boxColumns) + Math.floor(colOf(index) / boxColumns);
+
+  return {
+    size, boxRows, boxColumns, clueTargets, rowOf, colOf, boxOf,
+    digits: Array.from({ length: size }, (_, index) => index + 1),
+    indexes: Array.from({ length: size * size }, (_, index) => index),
+    fullMask: (1 << size) - 1
+  };
+}
+
+const formats = {
+  4: createFormat(4, 2, 2, { Easy: 10, Medium: 8, Hard: 6 }),
+  6: createFormat(6, 2, 3, { Easy: 22, Medium: 17, Hard: 14 }),
+  9: createFormat(9, 3, 3, { Easy: 42, Medium: 34, Hard: 27 })
+};
+
+function shuffled(values) {
+  const copy = values.slice();
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function bitCount(mask) {
+  let count = 0;
+  while (mask) {
+    mask &= mask - 1;
+    count++;
+  }
+  return count;
+}
+
+function search(puzzle, format, limit, randomize = false, singlesOnly = false) {
+  const { size, digits, indexes, rowOf, colOf, boxOf, fullMask } = format;
+  const board = puzzle.slice();
+  const rows = Array(size).fill(0);
+  const columns = Array(size).fill(0);
+  const boxes = Array(size).fill(0);
+  const order = randomize ? shuffled(indexes) : indexes;
+  let count = 0;
+  let solution = null;
+
+  function toggle(index, bit) {
+    rows[rowOf(index)] ^= bit;
+    columns[colOf(index)] ^= bit;
+    boxes[boxOf(index)] ^= bit;
+  }
+
+  function available(index) {
+    return fullMask & ~(rows[rowOf(index)] | columns[colOf(index)] | boxes[boxOf(index)]);
+  }
+
+  for (const index of indexes) {
+    if (!board[index]) continue;
+    const bit = 1 << (board[index] - 1);
+    if (!(available(index) & bit)) return { count, solution };
+    toggle(index, bit);
+  }
+
+  function solve() {
+    let next = -1;
+    let options = 0;
+    let fewest = size + 1;
+
+    for (const index of order) {
+      if (board[index]) continue;
+      const mask = available(index);
+      const candidates = bitCount(mask);
+      if (!candidates) return;
+      if (candidates < fewest) {
+        next = index;
+        options = mask;
+        fewest = candidates;
+        if (fewest === 1) break;
+      }
+    }
+
+    if (next === -1) {
+      count++;
+      solution ??= board.slice();
+      return;
+    }
+    if (singlesOnly && fewest > 1) return;
+
+    const candidates = digits.filter(digit => options & (1 << (digit - 1)));
+    for (const digit of randomize ? shuffled(candidates) : candidates) {
+      const bit = 1 << (digit - 1);
+      board[next] = digit;
+      toggle(next, bit);
+      solve();
+      toggle(next, bit);
+      board[next] = 0;
+      if (count >= limit) return;
+    }
+  }
+
+  solve();
+  return { count, solution };
+}
+
+function generatePuzzle(level = 'Easy', size = 9) {
+  const format = formats[size];
+  const target = format.clueTargets[level];
+  let best = null;
+
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const { solution } = search(Array(size * size).fill(0), format, 1, true);
+    const givens = solution.slice();
+    let clues = givens.length;
+
+    for (const index of shuffled(format.indexes)) {
+      givens[index] = 0;
+      // A puzzle solvable entirely by forced moves also has a unique solution.
+      const unique = level === 'Easy' ? search(givens, format, 1, false, true) : search(givens, format, 2);
+      if (unique.count !== 1) {
+        givens[index] = solution[index];
+        continue;
+      }
+      clues--;
+      if (clues === target) return { givens, solution };
+    }
+
+    if (!best || clues < best.clues) best = { givens, solution, clues };
+  }
+
+  return { givens: best.givens, solution: best.solution };
+}
+
+
+const byId = id => document.getElementById(id);
+const board = byId('board');
+const boardPanel = board.closest('.board-panel');
+const celebration = byId('celebration');
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+let celebrationTimer;
+function clearCelebration() {
+  clearTimeout(celebrationTimer);
+  celebration.replaceChildren();
+  boardPanel.classList.remove('is-solved');
+}
+function celebrate() {
+  boardPanel.classList.add('is-solved');
+  if (reduceMotion.matches) return;
+  const colors = document.documentElement.dataset.skin === 'light'
+    ? ['#764fc2', '#00a879', '#be8000', '#507fc4', '#d86488']
+    : ['#78f3c7', '#ffe193', '#f3f6f3', '#62bfd1', '#b69ae8'];
+  const spread = Math.max(88, board.clientWidth * .29);
+  const pieceCount = 126;
+  const fragments = document.createDocumentFragment();
+  for (let i = 0; i < pieceCount; i++) {
+    const piece = document.createElement('span');
+    const wave = i % 3;
+    const angle = 2 * Math.PI * Math.floor(i / 3) / (pieceCount / 3) + wave * .19;
+    const dx = Math.cos(angle) * spread * (.42 + Math.random() * .58);
+    const rise = -(29 + Math.abs(Math.sin(angle)) * (37 + Math.random() * 77));
+    piece.className = 'confetti';
+    piece.style.backgroundColor = colors[i % colors.length];
+    const vars = {
+      '--origin-x': [49, 30, 70][wave] + '%',
+      '--origin-y': [42, 48, 48][wave] + '%',
+      '--dx': dx + 'px', '--rise': rise + 'px',
+      '--drop': (40 + 160 * Math.random()) + 'px',
+      '--turn': ((i % 2 ? -1 : 1) * (180 + 500 * Math.random())) + 'deg',
+      '--piece-w': (5 + 6 * Math.random()) + 'px',
+      '--piece-h': (3 + 6 * Math.random()) + 'px',
+      '--flight': (1000 + 840 * Math.random()) + 'ms',
+      '--delay': (wave * 190 + 125 * Math.random()) + 'ms'
+    };
+    for (const [name, value] of Object.entries(vars)) piece.style.setProperty(name, value);
+    fragments.append(piece);
+  }
+  celebration.replaceChildren(fragments);
+  celebrationTimer = setTimeout(() => celebration.replaceChildren(), 2400);
+}
+
+const keypad = byId('keypad');
+const levelButtons = [...document.querySelectorAll('[data-level]')];
+const sizePicker = byId('grid-size');
+const status = byId('status');
+const timer = byId('time');
+const dialog = byId('help-dialog');
+let cells = [];
+
+let level = 'Easy';
+let format = formats[Number(sizePicker.value)];
+let givens;
+let solution;
+let entries;
+let notes;
+let selected;
+let history;
+let pencil;
+let checked;
+let started;
+let finished;
+
+function select(index) {
+  selected = index;
+  render();
+}
+
+function render() {
+  const { rowOf, colOf, boxOf, digits } = format;
+  const activeDigit = entries[selected];
+  cells.forEach((cell, index) => {
+    const row = rowOf(index);
+    const col = colOf(index);
+    const value = entries[index];
+    const related = row === rowOf(selected) || col === colOf(selected) || boxOf(index) === boxOf(selected);
+    const incorrect = checked && value !== 0 && value !== solution[index];
+
+    cell.classList.toggle('given', Boolean(givens[index]));
+    cell.classList.toggle('peer', related);
+    cell.classList.toggle('match', value !== 0 && value === activeDigit);
+    cell.classList.toggle('selected', index === selected);
+    cell.classList.toggle('incorrect', incorrect);
+    cell.tabIndex = index === selected ? 0 : -1;
+
+    let label = `Row ${row + 1}, column ${col + 1}, `;
+    if (value) label += `${value}${givens[index] ? ', given' : ''}${incorrect ? ', incorrect' : ''}`;
+    else label += notes[index].length ? `notes ${notes[index].join(', ')}` : 'empty';
+    cell.setAttribute('aria-label', label);
+    cell.setAttribute('aria-pressed', String(index === selected));
+    cell.textContent = value || '';
+
+    if (!value && notes[index].length) {
+      const grid = document.createElement('span');
+      grid.className = 'notes-grid';
+      grid.setAttribute('aria-hidden', 'true');
+      for (const digit of digits) {
+        const mark = document.createElement('span');
+        if (notes[index].includes(digit)) mark.textContent = digit;
+        grid.append(mark);
+      }
+      cell.append(grid);
+    }
+  });
+
+  byId('undo').disabled = !history.length || Boolean(finished);
+  byId('erase').disabled = Boolean(finished || givens[selected] || (!entries[selected] && !notes[selected].length));
+  byId('hint').disabled = Boolean(finished);
+  byId('notes').disabled = Boolean(finished);
+  byId('notes').setAttribute('aria-pressed', String(pencil));
+  byId('check').disabled = Boolean(finished);
+  for (const button of keypad.children) button.disabled = Boolean(finished);
+}
+
+function updateTime() {
+  const elapsed = Math.floor(((finished || Date.now()) - started) / 1000);
+  const minutes = String(Math.floor(elapsed / 60)).padStart(2, '0');
+  timer.textContent = `${minutes}:${String(elapsed % 60).padStart(2, '0')}`;
+}
+
+function buildControls() {
+  const { size, boxRows, boxColumns, indexes, digits, rowOf, colOf } = format;
+  board.dataset.size = size;
+  board.style.setProperty('--size', size);
+  board.style.setProperty('--box-rows', boxRows);
+  board.style.setProperty('--box-columns', boxColumns);
+  board.setAttribute('aria-label', `${size} by ${size} Sudoku grid`);
+  keypad.style.setProperty('--size', size);
+  keypad.style.setProperty('--keypad-columns', boxColumns);
+
+  cells = indexes.map(index => {
+    const cell = document.createElement('button');
+    cell.type = 'button';
+    cell.className = 'cell';
+    const row = rowOf(index) + 1;
+    const col = colOf(index) + 1;
+    cell.classList.toggle('box-bottom', row % boxRows === 0);
+    cell.classList.toggle('box-end', col % boxColumns === 0);
+    cell.classList.toggle('board-bottom', row === size);
+    cell.classList.toggle('board-end', col === size);
+    cell.addEventListener('click', () => select(index));
+    return cell;
+  });
+  board.replaceChildren(...cells);
+
+  const keys = digits.map(digit => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = digit;
+    button.addEventListener('click', () => setValue(digit));
+    return button;
+  });
+  keypad.replaceChildren(...keys);
+
+  byId('intro-limit').textContent = size;
+  byId('key-limit').textContent = size;
+  byId('help-limit').textContent = size;
+  byId('help-box').textContent = `${boxRows}×${boxColumns}`;
+}
+
+function newPuzzle(nextLevel = level, nextSize = format.size) {
+  clearCelebration();
+  format = formats[nextSize];
+  ({ givens, solution } = generatePuzzle(nextLevel, nextSize));
+  level = nextLevel;
+  entries = givens.slice();
+  notes = givens.map(() => []);
+  selected = givens.indexOf(0);
+  history = [];
+  pencil = false;
+  checked = false;
+  finished = null;
+  started = Date.now();
+  status.textContent = `New ${nextSize}×${nextSize} puzzle.`;
+  levelButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.level === level)));
+  if (cells.length !== givens.length) buildControls();
+  render();
+  updateTime();
+}
+
+function remember() {
+  history.push({ index: selected, value: entries[selected], marks: notes[selected] });
+}
+
+function setValue(value, useNotes = pencil) {
+  if (finished || givens[selected]) return;
+  if (useNotes && value) {
+    if (entries[selected]) return;
+    remember();
+    const marks = notes[selected];
+    notes[selected] = marks.includes(value) ? marks.filter(digit => digit !== value) : [...marks, value].sort();
+  } else {
+    if (entries[selected] === value && !notes[selected].length) return;
+    remember();
+    entries[selected] = value;
+    notes[selected] = [];
+  }
+
+  checked = false;
+  status.textContent = '';
+  if (entries.every((digit, index) => digit === solution[index])) {
+    finished = Date.now();
+    updateTime();
+    status.textContent = 'Puzzle solved!';
+    celebrate();
+  }
+  render();
+}
+
+function undo() {
+  if (finished || !history.length) return;
+  const { index, value, marks } = history.pop();
+  entries[index] = value;
+  notes[index] = marks;
+  checked = false;
+  status.textContent = '';
+  select(index);
+}
+
+function toggleNotes() {
+  if (finished) return;
+  pencil = !pencil;
+  render();
+}
+
+levelButtons.forEach(button => button.addEventListener('click', () => {
+  if (button.dataset.level !== level) newPuzzle(button.dataset.level);
+}));
+sizePicker.addEventListener('change', () => {
+  const size = Number(sizePicker.value);
+  if (size !== format.size) newPuzzle(level, size);
+});
+byId('new-game').addEventListener('click', () => newPuzzle());
+byId('help-button').addEventListener('click', () => dialog.showModal());
+byId('notes').addEventListener('click', toggleNotes);
+byId('erase').addEventListener('click', () => setValue(0, false));
+byId('undo').addEventListener('click', undo);
+byId('hint').addEventListener('click', () => {
+  if (entries[selected] === solution[selected]) {
+    select(entries.findIndex((value, index) => value !== solution[index]));
+  }
+  setValue(solution[selected], false);
+  if (!finished) status.textContent = 'Hint filled in the selected square.';
+});
+byId('check').addEventListener('click', () => {
+  const mistakes = entries.filter((value, index) => value && value !== solution[index]).length;
+  checked = true;
+  status.textContent = mistakes ? `${mistakes} incorrect ${mistakes === 1 ? 'entry' : 'entries'}.` : 'All entries are correct so far.';
+  render();
+});
+
+function handleKeyboard(event) {
+  if (dialog.open || event.target === sizePicker || event.altKey || event.ctrlKey || event.metaKey) return;
+  const { size, rowOf, colOf } = format;
+  const moves = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
+  if (moves[event.key] && board.contains(event.target)) {
+    const [dy, dx] = moves[event.key];
+    const row = Math.max(0, Math.min(size - 1, rowOf(selected) + dy));
+    const col = Math.max(0, Math.min(size - 1, colOf(selected) + dx));
+    event.preventDefault();
+    select(row * size + col);
+    cells[selected].focus();
+  } else if (/^[1-9]$/.test(event.key) && Number(event.key) <= size) {
+    event.preventDefault();
+    setValue(Number(event.key));
+  } else if (event.key === 'Backspace' || event.key === 'Delete') {
+    event.preventDefault();
+    setValue(0, false);
+  } else if (event.key.toLowerCase() === 'n' && !event.repeat) {
+    event.preventDefault();
+    toggleNotes();
+  }
+}
+
+document.addEventListener('keydown', handleKeyboard);
+newPuzzle();
+setInterval(updateTime, 1000);
+</script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+    <symbol id="icon-logo" viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M9.2 3.5v17m5.6-17v17M3.5 9.2h17m-17 5.6h17"/></symbol>
+    <symbol id="icon-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.3 9a2.75 2.75 0 1 1 4.3 2.3c-1.1.8-1.6 1.2-1.6 2.4m0 2.7h.01"/></symbol>
+    <symbol id="icon-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 1.8"/></symbol>
+    <symbol id="icon-refresh" viewBox="0 0 24 24"><path d="M20 5v5h-5M4 19v-5h5m-4-4a7.5 7.5 0 0 1 12.7-4L20 10M4 14l2.3 4A7.5 7.5 0 0 0 19 14"/></symbol>
+    <symbol id="icon-undo" viewBox="0 0 24 24"><path d="M8 5l-5 5 5 5m-5-5h11a5 5 0 0 1 0 10h-3"/></symbol>
+    <symbol id="icon-erase" viewBox="0 0 24 24"><path d="m9 19-5-5a2 2 0 0 1 0-2.8l7-7a2 2 0 0 1 2.8 0l5 5a2 2 0 0 1 0 2.8L12 19H9Zm-2.5-10 9 9M12 19h9"/></symbol>
+    <symbol id="icon-pencil" viewBox="0 0 24 24"><path d="m14.5 5.5 4 4M4 20l4.5-1 11-11a1.4 1.4 0 0 0 0-2l-1.5-1.5a1.4 1.4 0 0 0-2 0l-11 11L4 20Z"/></symbol>
+    <symbol id="icon-bulb" viewBox="0 0 24 24"><path d="M9 18h6m-5 3h4m1-6v-1a5.5 5.5 0 1 0-6 0v1"/></symbol>
+    <symbol id="icon-keyboard" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10h.01M10.3 10h.01m3.4 0h.01m3.3 0h.01M7 14h.01M10 14h4m3 0h.01"/></symbol>
+    <symbol id="icon-check" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></symbol>
+  </svg>
+  <header class="top">
+    <div class="top-inner">
+      <div class="brand"><span class="brand-icon"><svg aria-hidden="true" focusable="false"><use href="#icon-logo"/></svg></span> Grid Nine</div>
+      <div class="top-actions">
+        <button id="theme-toggle" class="theme-toggle" type="button" aria-label="Original light theme" aria-pressed="false" title="Switch to original light theme">
+          <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M20.5 14.5A8.6 8.6 0 0 1 9.5 3.5a8.6 8.6 0 1 0 11 11Z"/></svg>
+        </button>
+        <button id="help-button" class="help-button" type="button"><svg aria-hidden="true" focusable="false"><use href="#icon-help"/></svg> How to play</button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <div class="intro">
+      <div class="intro-heading">
+        <h1>Sudoku<span>.</span></h1>
+        <label class="size-picker" for="grid-size">Grid size
+          <select id="grid-size">
+            <option value="4">4×4</option>
+            <option value="6">6×6</option>
+            <option value="9" selected>9×9</option>
+          </select>
+        </label>
+      </div>
+      <p>Fill the grid with digits 1–<span id="intro-limit">9</span>, once per row, column, and box.</p>
+    </div>
+    <div class="play-area">
+      <section class="board-panel" aria-label="Sudoku puzzle">
+        <div id="celebration" class="celebration" aria-hidden="true"></div>
+        <div class="board-top">
+          <div class="levels" aria-label="Difficulty">
+            <button type="button" data-level="Easy">Easy</button>
+            <button type="button" data-level="Medium">Medium</button>
+            <button type="button" data-level="Hard">Hard</button>
+          </div>
+          <div class="timer" role="timer" aria-label="Elapsed time"><svg aria-hidden="true" focusable="false"><use href="#icon-clock"/></svg><span id="time">00:00</span></div>
+        </div>
+        <div id="board" class="board" role="group" aria-label="Sudoku grid"></div>
+        <div class="board-footer">
+          <div id="status" role="status"></div>
+          <button id="check" class="check-button" type="button"><svg aria-hidden="true" focusable="false"><use href="#icon-check"/></svg> Check puzzle</button>
+        </div>
+      </section>
+      <aside class="controls" aria-label="Game controls">
+        <button id="new-game" class="new-game" type="button"><svg aria-hidden="true" focusable="false"><use href="#icon-refresh"/></svg> New puzzle</button>
+        <div class="control-card">
+          <h2>Number pad</h2>
+          <div id="keypad" class="keypad"></div>
+          <div class="rule"></div>
+          <div class="actions">
+            <button id="undo" type="button"><svg aria-hidden="true" focusable="false"><use href="#icon-undo"/></svg><span>Undo</span></button>
+            <button id="erase" type="button"><svg aria-hidden="true" focusable="false"><use href="#icon-erase"/></svg><span>Erase</span></button>
+            <button id="notes" type="button" aria-pressed="false"><svg aria-hidden="true" focusable="false"><use href="#icon-pencil"/></svg><span>Notes</span></button>
+            <button id="hint" type="button"><svg aria-hidden="true" focusable="false"><use href="#icon-bulb"/></svg><span>Hint</span></button>
+          </div>
+        </div>
+        <div class="shortcut">
+          <svg aria-hidden="true" focusable="false"><use href="#icon-keyboard"/></svg>
+          <div><h2>Keyboard shortcuts</h2><p><kbd>1</kbd>–<kbd id="key-limit">9</kbd> to enter a number<br>Arrow keys to move<br><kbd>N</kbd> to toggle notes</p></div>
+        </div>
+      </aside>
+    </div>
+  </main>
+  <dialog id="help-dialog">
+    <form method="dialog"><button class="close" aria-label="Close instructions">×</button></form>
+    <h2>How to play</h2>
+    <p>Fill every empty square with a digit from 1 to <span id="help-limit">9</span>. Each row, column, and <span id="help-box">3×3</span> box must contain each digit exactly once.</p>
+    <p>Select a square and use the number pad or type a digit. Turn on Notes to pencil in possibilities. Check puzzle marks incorrect entries, and Hint fills the selected square.</p>
+  </dialog>
+</body>
+</html>
