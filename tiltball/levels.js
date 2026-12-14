@@ -161,5 +161,62 @@ export const levels = [
       [0, 0, 840, 18], [0, 0, 18, 520], [822, 0, 18, 200], [822, 270, 18, 250], [0, 502, 840, 18],
       [250, 18, 18, 367], [580, 135, 18, 367], [65, 502, 135, 18, 0.86]
     ]
+  },
+  {
+    id: "diagonal-bounce",
+    name: "Diagonal Bounce",
+    width: 840,
+    height: 520,
+    start: { x: 130, y: 405 },
+    goal: { x: 710, y: 115, radius: standardGoalRadius },
+    traps: [],
+    bumpers: [{"x":420,"y":260,"radius":32}],
+    walls: [
+      [0, 0, 18, 520, 0.86],
+      [822, 0, 18, 520, 0.86],
+      [150, 0, 370, 18, 0.86],
+      [320, 502, 370, 18, 0.86]
+    ]
+  },
+  {
+    id: "hole-in-the-wall",
+    name: "Hole in the Wall",
+    width: 840,
+    height: 520,
+    start: { x: 114, y: 128 },
+    goal: { x: 660, y: 348, radius: standardGoalRadius },
+    traps: [],
+    bumpers: [],
+    walls: [
+      [0, 0, 360, 18],
+      [520, 502, 320, 18],
+      [0, 18, 18, 222],
+      [822, 240, 18, 262],
+      [401, 160, 18, 200, 0.86]
+    ]
+  },
+  {
+    id: "twist-and-shout",
+    name: "Twist and Shout",
+    width: 840,
+    height: 520,
+    start: { x: 74, y: 67 },
+    goal: { x: 261, y: 103, radius: standardGoalRadius },
+    traps: [{"x":429,"y":156,"radius":28},{"x":790,"y":278,"radius":28}],
+    bumpers: [],
+    walls: [
+      [0, 0, 18, 520],
+      [822, 0, 18, 520],
+      [18, 0, 124, 18],
+      [142, 0, 18, 323],
+      [142, 402, 246, 18],
+      [370, 420, 18, 100],
+      [477, 99, 18, 313],
+      [365, 81, 18, 242],
+      [383, 81, 292, 18],
+      [585, 251, 18, 269],
+      [160, 305, 205, 18, 0.86],
+      [603, 502, 219, 18, 0.86]
+    ]
   }
-];
+].filter(level => level.id !== "test-lab"); // Keep Test Lab in source, off the campaign for now.
